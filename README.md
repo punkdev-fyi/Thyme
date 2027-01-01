@@ -1,3 +1,5 @@
+![Thyme: A very small desktop clock with up to four world clocks](docs/banner.svg)
+
 # Thyme
 
 A very small desktop clock for Windows and macOS, written in Go. One theme (neon
