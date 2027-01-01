@@ -1325,3 +1325,43 @@ a test that was seen failing before its fix.
 
 - The wording of the accepted risks in `SECURITY.md`, which datum 3.1 asks for in the
   author's own words. What is there is drawn from the security pass.
+
+## The theme taken from its own repository, 1 January 2027
+
+The values shared with other tools moved from `internal/theme` to
+`github.com/punkdev-fyi/thyme-theme`. Its specification was read in full at release
+v1.1.0.
+
+### Dependency record (datum 0.13)
+
+github.com/punkdev-fyi/thyme-theme v1.1.0, commit
+`56a8dbb95de7bfa67195be43ca6b0933a52f58b9`:
+
+- Behaviour: constants only, in one file: colours, two line widths, the corner
+  radius and the glow.
+- Why not the standard library: the values are the punkdev tools' own, and a copy in
+  each tool had already drifted in one of them.
+- Maintenance: same owner as Thyme. v1.1.0 published 1 January 2027. A release is
+  never changed.
+- Licence: MIT, TheScottBot.
+- Size: no code and no data of its own; the constants compile into their uses.
+- Platforms: any. It imports nothing and has no dependencies.
+- Security: nothing runs. `go.sum` pins the module by digest. The module's `thyme.go`
+  is byte for byte the release's, whose SHA-256 in `SHA256SUMS` is
+  `38d322dee1df054010c3be38d76f1979338446ef2497d1b88c6ef3688b7cea68`. It is
+  fetched when building, never while running.
+- Tests: `TestSharedValues_AreTheThemesAndTheSpecifications`, the contrast tests and
+  the golden images.
+- Replacement cost: one file, `internal/theme/theme.go`.
+
+### Findings
+
+- Every shared value equals the one it replaces.
+- Frames were drawn before and after and hashed together: eight pixel scales from
+  0.75 to 8, with and without seconds, zero to four world clocks, seven tray icon
+  sizes and seven app icon sizes. The SHA-256 was
+  `e209cc9151c232dfd3258456ce576ba085c906590c588c4dd8c435de5ceb58ff` both times,
+  on darwin/arm64.
+- The theme requires the glow to be left out when the system asks for more contrast
+  or less transparency. Thyme does not do that. It is in
+  IMPLEMENTATION_DEVIATIONS.md.

@@ -1,3 +1,5 @@
+github.com/punkdev-fyi/thyme-theme v1.1.0 h1:WsFi7pcIlD1JLwk9yz2kUXmegG7j9YjZQAihdW1RYag=
+github.com/punkdev-fyi/thyme-theme v1.1.0/go.mod h1:qyplWSyzyNeHYHM1atyxBS3rkVZeqmlDXMfoThnKBL4=
 golang.org/x/image v0.47.0 h1:za/8gVz++PPZqmZJBNSISICN5Rrj5zixP/8K++fgmqo=
 golang.org/x/image v0.47.0/go.mod h1:IkN5o4A7vq55vXN8FWjjnhg9Rs2GOtffqsSi9mWAKYE=
 golang.org/x/sys v0.49.0 h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=

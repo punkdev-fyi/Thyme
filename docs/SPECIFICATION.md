@@ -1,6 +1,6 @@
 # Thyme: specification
 
-Version 3, dated 1 January 2027. This is the contract of what Thyme is. Where
+Version 4, dated 1 January 2027. This is the contract of what Thyme is. Where
 the software does something else, the software has a bug.
 
 Section 14 lists every change to this contract. A later change is added there
@@ -129,16 +129,27 @@ Everything here holds on both platforms unless it names one.
 units. One unit is one pixel at 100 percent scale on a 96 DPI display, and one
 point on macOS.
 
+The look is shared with the other punkdev tools. Its colours, outline width,
+divider width, corner radius and glow are those of the
+[Thyme theme](https://github.com/punkdev-fyi/thyme-theme), release v1.1.0, which is
+their source. The release is named because the theme asks each tool to say which
+one it uses, and a later one could change how Thyme looks. Taking a later one is a
+change to this specification. The font sizes and the clock's layout are Thyme's own.
+
 ### 4.1 Colours
 
-| Element | Colour |
-|---|---|
-| Panel | `#12131C` |
-| Time and world clock times | `#F894F8` |
-| Date line | `#E48BE6` |
-| World clock labels | `#D583D7` |
-| Panel outline and glow | `#F59EF3` |
-| Divider | `#D599D7` |
+Each value is the theme's, under the name beside it, and is given here so that this
+document can be read alone.
+
+| Element | Colour | Theme's name |
+|---|---|---|
+| Panel | `#12131C` | `panel_fill` |
+| Time and world clock times | `#F894F8` | `primary_text` |
+| Date line | `#E48BE6` | `secondary_text` |
+| World clock labels | `#D583D7` | `dim_text` |
+| Panel outline | `#F59EF3` | `outline_colour` |
+| Glow | `#F59EF3` | `glow_colour` |
+| Divider | `#D599D7` | `divider_colour` |
 
 - Inside its outline the panel is fully opaque, so the text reads the same over
   any wallpaper.
@@ -146,6 +157,9 @@ point on macOS.
   panel, at every scale.
 
 ### 4.2 Sizes
+
+The corner radius, outline width and divider width are the theme's. The rest are
+Thyme's own.
 
 | Element | Units |
 |---|---|
@@ -175,7 +189,12 @@ point on macOS.
   narrows to the wider of the time and the date.
 - The divider is always at least one whole pixel wide, so it stays crisp.
 - A soft, even glow in the outline's colour surrounds the panel and ends within
-  24 units of it. Its strength is about 0.2 just outside the outline.
+  24 units of it. Its strength is about 0.2 just outside the outline. It is the
+  theme's glow: the panel's shape blurred by three box blurs of radius 8, at 0.4
+  strength.
+- The glow is drawn whatever the system's contrast and transparency settings are.
+  The theme asks for it to be left out when the system wants more contrast or less
+  transparency. This is a recorded departure.
 - Everything beyond the glow is fully transparent. There is no window frame,
   title bar or system shadow.
 - Nothing is animated apart from the changing digits.
@@ -511,6 +530,7 @@ A fault in one of these is a bug like any other.
 | 1 January 2027 | The log's cap always holds, and repeated tray icon and spoken time faults are logged on doubling | 10 | tests of the log and the shared core |
 | 1 January 2027 | The offline check covers Objective-C | 11 | tests of the check |
 | 1 January 2027 | The menu bar icon is the keyboard's way to the menu on macOS, not yet seen working | 13 | none yet |
+| 1 January 2027 | Version 4: the shared colours, widths, corner radius and glow come from release v1.1.0 of the Thyme theme. Nothing on screen changes | 4, 4.1 to 4.3 | tests of the theme, and every frame compared before and after |
 
 These changes have no effect on the contract. They are listed once, so that
 nothing since version 1 is missing:

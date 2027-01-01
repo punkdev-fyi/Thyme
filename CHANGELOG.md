@@ -45,6 +45,8 @@ tag, and which author gates were cleared at which commit.
 
 ### Changed
 
+- The shared colours, widths, corner radius and glow come from release v1.1.0 of
+  `github.com/punkdev-fyi/thyme-theme`. Nothing on screen changes.
 - The menu says when settings are not being saved or start at sign in could not be
   changed, and a system message says when Thyme cannot start.
 - The offline check also covers Objective-C, C and cgo preambles.

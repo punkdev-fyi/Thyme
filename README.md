@@ -216,7 +216,7 @@ and the log gives its position in the list and the reason.
 
 | Path | Holds |
 |---|---|
-| `internal/theme` | every visual constant, once |
+| `internal/theme` | every visual constant: the shared ones from the Thyme theme, the clock's own written here |
 | `internal/clockmodel` | zones, displayed strings, next wake |
 | `internal/settings` | settings type, bounds, defaults, load, save |
 | `internal/render` | one frame into a premultiplied BGRA buffer |
@@ -252,6 +252,10 @@ icons or images is used. Thyme is not affiliated with DeskTick.
 ## Licence
 
 MIT, copyright TheScottBot. See LICENSE.
+
+The colours, outline, divider width, corner radius and glow come from the
+[Thyme theme](https://github.com/punkdev-fyi/thyme-theme), release v1.1.0, also MIT
+and copyright TheScottBot.
 
 The embedded typeface is JetBrains Mono, copyright 2020 The JetBrains Mono
 Project Authors, under the SIL Open Font Licence 1.1, whose text is in
