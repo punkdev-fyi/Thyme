@@ -1,0 +1,9 @@
+#!/bin/sh
+# Looks for known vulnerabilities in the toolchain and every dependency, for each operating
+# system, since each sees only its own files. It asks the Go vulnerability database online.
+set -eu
+cd "$(dirname "$0")/.."
+govulncheck=$(sh scripts/go-tool.sh golang.org/x/vuln/cmd/govulncheck@v1.9.0)
+GOOS=windows "$govulncheck" ./...
+GOOS=linux "$govulncheck" ./...
+GOOS=darwin CGO_ENABLED=0 "$govulncheck" ./...

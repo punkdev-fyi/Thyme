@@ -56,6 +56,12 @@ on; it needs no Apple account. Without the bundle, `./thyme` and `go run
 ./cmd/thyme` still run, but Open at Login is greyed out, because it registers a
 bundle. To update, choose Quit Thyme, pull and repeat these steps.
 
+Or let one script build it, install it and restart it, the first time or any other:
+
+```bash
+sh scripts/install-macos.sh
+```
+
 ### Windows
 
 There is no installer. With Go and a clone of this repository, build the exe
@@ -127,6 +133,23 @@ They run `build.sh` before each commit and push. They also want commit messages
 written as `type(scope): summary` with a short body, refuse attribution lines,
 and push only `main` and tags.
 
+### With mise
+
+[mise](https://mise.jdx.dev) is optional, and its tasks are for a Mac. It fetches the
+right Go and gives each job one command. Install it with `brew install mise`, then run
+`mise trust` here once. Each task only calls a script or a go command, which work
+without mise.
+
+| Command | What it does |
+|---|---|
+| `mise run check` | Every check, with the race detector, then the builds |
+| `mise run test` | The tests only |
+| `mise run refresh` | Builds Thyme, installs it in Applications and restarts it |
+| `mise run windows` | Builds both Windows programs in this folder |
+| `mise run vulnerabilities` | Looks for known vulnerabilities, which needs the network |
+| `mise run fuzz` | Tries the settings parser with random files for 30 seconds |
+| `mise run hooks` | Turns on the git hooks |
+
 ### Release builds
 
 A release exe is the build above with symbols stripped (`-s -w`), for each
@@ -144,7 +167,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags "-H windowsg
 go run ./tools/sizecheck thyme_amd64.exe thyme_arm64.exe
 ```
 
-There is no installer and the exe is not signed (specification section 12). Put it
+`sh scripts/build-windows.sh .` does all three. There is no installer and the exe is not signed (specification section 12). Put it
 anywhere you can write to and run it; Start with Windows remembers where.
 
 ## Settings
@@ -233,6 +256,8 @@ and the log gives its position in the list and the reason.
 | `internal/eventlog` | the capped log file, and path free error reasons |
 | `internal/repocheck`, `tools/repocheck` | the import boundary check, the network checks and the prose scan |
 | `tools/sizecheck` | the release build size budget |
+| `build.sh`, `scripts` | every check, and the install, Windows build and vulnerability scripts |
+| `mise.toml` | one command for each everyday job, for mise |
 | `tools/macbundle` | wraps the macOS binary in a signed app bundle, with the icon `internal/render` draws |
 
 ## Specification

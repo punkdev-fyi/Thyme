@@ -16,9 +16,15 @@ fi
 output=$(mktemp -d "${TMPDIR:-/tmp}/thyme-build.XXXXXX")
 trap 'rm -rf "$output"' EXIT
 
-for script in build.sh .githooks/*.sh .githooks/commit-msg .githooks/pre-commit .githooks/pre-push .githooks/tests/*.sh; do
+for script in build.sh .githooks/*.sh .githooks/commit-msg .githooks/pre-commit .githooks/pre-push .githooks/tests/*.sh scripts/*.sh; do
     sh -n "$script"
 done
+
+# mise fetches the Go it names, so it must name the one go.mod pins.
+pinned_go=$(sed -n 's/^go //p' go.mod)
+mise_go=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)
+[ -n "$pinned_go" ] && [ "$mise_go" = "$pinned_go" ] ||
+    { echo "mise.toml names Go '$mise_go' and go.mod names '$pinned_go': they must be the same" >&2; exit 1; }
 
 unformatted=$(gofmt -l .)
 [ -z "$unformatted" ] || { echo "not formatted with gofmt:" "$unformatted" >&2; exit 1; }
@@ -26,9 +32,7 @@ unformatted=$(gofmt -l .)
 # The import boundary check, the network import check and the prose scan.
 go run ./tools/repocheck
 
-# Installed for the host first: with go run, GOOS would also cross compile staticcheck itself.
-go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-staticcheck_binary="$(go env GOPATH)/bin/staticcheck"
+staticcheck_binary=$(sh scripts/go-tool.sh honnef.co/go/tools/cmd/staticcheck@v0.8.2)
 
 # Every operating system on every host, because each run sees only the files its GOOS selects.
 # Without cgo, darwin selects the stub, which must keep building.
@@ -49,10 +53,8 @@ fi
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath ./...
 CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath ./...
 
-# The release builds exactly as README.md gives them, checked against the size budget.
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui -s -w" -o "$output/thyme_amd64.exe" ./cmd/thyme
-CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags "-H windowsgui -s -w" -o "$output/thyme_arm64.exe" ./cmd/thyme
-go run ./tools/sizecheck "$output/thyme_amd64.exe" "$output/thyme_arm64.exe"
+# The release builds, checked against the size budget.
+sh scripts/build-windows.sh "$output"
 
 # The real macOS shell builds only on a Mac. The app bundle is left to CI, because macOS
 # remembers every Thyme.app it sees and then confuses a throwaway one with the installed one.

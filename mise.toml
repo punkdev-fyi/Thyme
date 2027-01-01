@@ -1,0 +1,37 @@
+# One command for each everyday job on a Mac, for mise (https://mise.jdx.dev).
+# `mise tasks` lists them. Each only calls the project's own scripts or a single go
+# command, and all of those work without mise.
+#
+# go.mod names the same Go, which build.sh checks. The C compiler comes with the
+# Xcode Command Line Tools.
+
+[tools]
+go = "1.27.5"
+
+[tasks.check]
+description = "Run every check, then the builds"
+run = "./build.sh race"
+
+[tasks.test]
+description = "Run the tests only"
+run = "go test ./..."
+
+[tasks.refresh]
+description = "Build Thyme, install it in Applications and restart it"
+run = "sh scripts/install-macos.sh"
+
+[tasks.windows]
+description = "Build the Windows programs, for x64 and arm64, in this folder"
+run = "sh scripts/build-windows.sh ."
+
+[tasks.vulnerabilities]
+description = "Look for known vulnerabilities in Go and the dependencies"
+run = "sh scripts/vulnerabilities.sh"
+
+[tasks.fuzz]
+description = "Feed the settings parser random files for 30 seconds"
+run = "go test -run='^$' -fuzz='^FuzzParse$' -fuzztime=30s ./internal/settings"
+
+[tasks.hooks]
+description = "Turn on the git hooks, once per clone"
+run = "git config core.hooksPath .githooks"

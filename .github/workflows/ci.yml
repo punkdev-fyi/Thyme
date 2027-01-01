@@ -65,7 +65,7 @@ jobs:
 
       # A newer toolchain must never quietly build a reproduction report.
       - name: Toolchain is the pinned one
-        run: test "$(go env GOVERSION)" = "go1.27.5"
+        run: test "$(go env GOVERSION)" = "go$(sed -n 's/^go //p' go.mod)"
 
       # The same script the git hooks run: formatting, vet, static analysis, the
       # tree wide checks, the tests, the Windows builds and the size budget, and
@@ -83,15 +83,8 @@ jobs:
       # advisory fails the build even when no code changed. Seen failing on a
       # planted vulnerable dependency before being trusted (security pass,
       # 13 October 2026).
-      # Installed for the host first, because go run with GOOS set would cross
-      # compile the tool itself.
       - name: govulncheck
-        run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
-          govulncheck_binary="$(go env GOPATH)/bin/govulncheck"
-          GOOS=windows "$govulncheck_binary" ./...
-          GOOS=linux "$govulncheck_binary" ./...
-          GOOS=darwin CGO_ENABLED=0 "$govulncheck_binary" ./...
+        run: sh scripts/vulnerabilities.sh
 
       # Datum 0.10 and Stage three: a short fuzz run on the settings parser on
       # every change, since a hand edited file is the likeliest crash.

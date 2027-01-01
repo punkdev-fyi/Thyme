@@ -23,6 +23,8 @@ tag, and which author gates were cleared at which commit.
   Version 3 adds how faults are met and shown.
 - **Git hooks** in `.githooks`, which run `build.sh` on what is committed or pushed
   and check commit messages. CI runs the same scripts.
+- **mise tasks** in `mise.toml`, one command for each everyday job, and the scripts they
+  call in `scripts`: installing on a Mac, the Windows builds and the vulnerability check.
 - **Tests of the shell's decisions** against a fake platform, on every host.
 - **A macOS CI runner**, and darwin added to vet, staticcheck and govulncheck.
 

@@ -12,14 +12,15 @@ All commands run from the repository root.
 | Unit tests, all pure packages | `go test -race -count=1 ./...` | CI: ubuntu-24.04, windows-2025; locally on amd64 |
 | Unit tests without the race detector | `go test -count=1 ./...` | CI: windows-11-arm; locally on arm64 Windows |
 | Unit tests on macOS | `go test -race -count=1 ./...` | CI: macos-15; locally on Apple silicon |
+| `mise.toml` names the Go that `go.mod` pins | part of `./build.sh` | CI: every runner |
 | Formatting | `gofmt -l .` (must print nothing) | CI: every runner |
 | Vet, every operating system | `GOOS=windows go vet ./...`, `GOOS=linux go vet ./...` and `GOOS=darwin CGO_ENABLED=0 go vet ./...` | CI: every runner |
 | Vet, the macOS shell | `go vet ./...` on a Mac | CI: macos-15 |
-| Static analysis | `go install honnef.co/go/tools/cmd/staticcheck@v0.8.2`, then `GOOS=windows "$(go env GOPATH)/bin/staticcheck" -checks all ./...` and the same with `GOOS=linux` and with `GOOS=darwin CGO_ENABLED=0` | CI: every runner |
+| Static analysis | staticcheck v0.8.2 with `-checks all`, for `GOOS=windows`, `GOOS=linux` and `GOOS=darwin CGO_ENABLED=0`: part of `./build.sh` | CI: every runner |
 | Import boundary and prose scan | `go run ./tools/repocheck` | CI: every runner |
 | Settings parser fuzzing | `go test -run='^$' -fuzz='^FuzzParse$' -fuzztime=30s ./internal/settings` | CI: every runner, 30 s per run |
-| Known vulnerabilities | `go install golang.org/x/vuln/cmd/govulncheck@v1.9.0`, then `GOOS=windows "$(go env GOPATH)/bin/govulncheck" ./...` and the same with `GOOS=linux` and with `GOOS=darwin CGO_ENABLED=0` | CI: every runner |
-| Release builds and size budget | the release build commands in README.md, then `go run ./tools/sizecheck` on both exes (6 MiB each) | CI: every runner |
+| Known vulnerabilities | `sh scripts/vulnerabilities.sh`, which runs govulncheck v1.9.0 for the same three | CI: every runner |
+| Release builds and size budget | `sh scripts/build-windows.sh FOLDER`, 6 MiB each | CI: every runner |
 | macOS build and bundle | the macOS commands in README.md, then `codesign --verify --strict` on the bundle and `go run ./tools/sizecheck` on the binary | CI: macos-15 |
 | Cross builds | `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui" ./...`, and the same with `GOARCH=arm64` | CI: every runner |
 
