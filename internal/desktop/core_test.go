@@ -39,6 +39,11 @@ type fakePlatform struct {
 	// whileAddingTrayIcon stands in for what Windows delivers during the call.
 	whileAddingTrayIcon func()
 
+	displayPreferences      DisplayPreferences
+	displayPreferencesError error
+	// lastGlowAlpha is read three pixels left of the panel, halfway down.
+	lastGlowAlpha byte
+
 	postsToFail int64
 	posts       atomic.Int64
 
@@ -62,6 +67,8 @@ func (fake *fakePlatform) ExeIsTemporary() bool { return fake.exeIsTemporary }
 func (fake *fakePlatform) Present(frame render.Frame, moveTo *screenPoint) error {
 	fake.presents++
 	fake.presentedMoves = append(fake.presentedMoves, moveTo)
+	middleRow := (frame.PanelBounds.Min.Y + frame.PanelBounds.Max.Y) / 2
+	fake.lastGlowAlpha = frame.Pixels[(middleRow*frame.Width+frame.PanelBounds.Min.X-3)*4+3]
 	if moveTo != nil {
 		fake.placeAt(*moveTo)
 	}
@@ -97,6 +104,9 @@ func (fake *fakePlatform) AddTrayIcon() error {
 		return errors.New("no tray")
 	}
 	return nil
+}
+func (fake *fakePlatform) DisplayPreferences() (DisplayPreferences, error) {
+	return fake.displayPreferences, fake.displayPreferencesError
 }
 func (fake *fakePlatform) RemoveTrayIcon() { fake.trayRemoves++ }
 func (fake *fakePlatform) SetAccessibleText(text string) error {

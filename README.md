@@ -18,6 +18,10 @@ widget anywhere; it remembers where you leave it, and comes back there when its
 display does. If settings are not being saved, or start at sign in could not be
 changed, a greyed line at the top of the menu says so.
 
+The glow is left out while the system asks for more contrast or less transparency:
+a contrast theme, or Transparency effects off, on Windows; Increase contrast or
+Reduce transparency on macOS.
+
 Start with Windows adds Thyme to your sign in programs for your account only.
 Its tick shows what will really happen: if you disable Thyme in Task
 Manager's Startup apps, the tick goes off, and ticking it again re-enables it
@@ -204,7 +208,8 @@ and the log gives its position in the list and the reason.
 - Task Manager's Startup state is kept in an undocumented registry value;
   Thyme's reading of it rests on observation (see
   docs/evaluation/ACTUAL_CONTRACT_EVALUATION.md, WE6 Plan) and may need
-  revisiting if Windows changes it.
+  revisiting if Windows changes it. Transparency effects is read from another
+  undocumented value.
 - On macOS, a rebuilt bundle has a new ad hoc signature, so the system may treat
   it as a new app: if Open at Login stops working after an update, turn it off
   and on again.

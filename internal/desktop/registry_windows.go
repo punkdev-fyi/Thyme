@@ -91,3 +91,26 @@ func (registryStartupStore) ReadApproval() ([]byte, bool, error) {
 func (registryStartupStore) DeleteApproval() error {
 	return deleteValueIfPresent(startupApprovedRunKeyPath)
 }
+
+// personalizeKeyPath holds the choices in Settings, Personalisation, Colours.
+// EnableTransparency is undocumented, as StartupApproved is. The documented way to
+// read it, UISettings.AdvancedEffectsEnabled, needs the Windows Runtime.
+const personalizeKeyPath = `Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`
+
+// transparencyEffectsOff reports whether Transparency effects has been turned
+// off. No value is taken as on, which is how Windows starts out.
+func transparencyEffectsOff() (bool, error) {
+	key, exists, openError := openKey(personalizeKeyPath, registry.QUERY_VALUE)
+	if openError != nil || !exists {
+		return false, openError
+	}
+	defer key.Close()
+	value, _, readError := key.GetIntegerValue("EnableTransparency")
+	if errors.Is(readError, registry.ErrNotExist) {
+		return false, nil
+	}
+	if readError != nil {
+		return false, readError
+	}
+	return value == 0, nil
+}

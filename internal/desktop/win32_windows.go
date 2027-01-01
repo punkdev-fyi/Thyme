@@ -2,7 +2,8 @@ package desktop
 
 // This file is the only one in the Windows build that uses unsafe.
 // Every function, constant and struct here was read from the Windows SDK
-// 10.0.26100.0 headers (WinUser.h, wingdi.h, windef.h); none of them is
+// 10.0.26100.0 headers (WinUser.h, wingdi.h, windef.h), or, for those of the high
+// contrast setting, from Microsoft's published documentation of winuser.h; none of them is
 // exposed by golang.org/x/sys/windows v0.49.0, which is why each export is
 // loaded from its DLL. Every unsafe use carries a comment naming the Win32
 // contract that makes it valid.
@@ -36,6 +37,7 @@ var (
 	procSetProcessDpiAwarenessContext = user32.NewProc("SetProcessDpiAwarenessContext")
 	procSetWindowPos                  = user32.NewProc("SetWindowPos")
 	procShowWindow                    = user32.NewProc("ShowWindow")
+	procSystemParametersInfoW         = user32.NewProc("SystemParametersInfoW")
 	procTranslateMessage              = user32.NewProc("TranslateMessage")
 	procUpdateLayeredWindow           = user32.NewProc("UpdateLayeredWindow")
 
@@ -65,7 +67,10 @@ const (
 
 	htCaption = 2
 
-	spiSetWorkArea = 0x002F
+	spiSetWorkArea     = 0x002F
+	spiGetHighContrast = 0x0042
+
+	hcfHighContrastOn = 0x00000001
 
 	pbtApmResumeAutomatic = 0x0012
 	pbtApmResumeSuspend   = 0x0007
@@ -164,6 +169,24 @@ type win32BlendFunction struct {
 	BlendFlags          byte
 	SourceConstantAlpha byte
 	AlphaFormat         byte
+}
+
+type win32HighContrast struct {
+	Size          uint32
+	Flags         uint32
+	DefaultScheme *uint16
+}
+
+// highContrastOn reports whether a contrast theme is on.
+func highContrastOn() (bool, error) {
+	highContrast := win32HighContrast{}
+	highContrast.Size = uint32(unsafe.Sizeof(highContrast))
+	// SystemParametersInfoW fills the HIGHCONTRASTW during the call. The scheme name
+	// it points to belongs to Windows and is never read.
+	if succeeded, _, callError := procSystemParametersInfoW.Call(spiGetHighContrast, uintptr(highContrast.Size), uintptr(unsafe.Pointer(&highContrast)), 0); succeeded == 0 {
+		return false, callError
+	}
+	return highContrast.Flags&hcfHighContrastOn != 0, nil
 }
 
 func setProcessPerMonitorAwareV2() error {

@@ -1,6 +1,6 @@
 # Thyme: specification
 
-Version 4, dated 1 January 2027. This is the contract of what Thyme is. Where
+Version 5, dated 1 January 2027. This is the contract of what Thyme is. Where
 the software does something else, the software has a bug.
 
 Section 14 lists every change to this contract. A later change is added there
@@ -192,9 +192,18 @@ Thyme's own.
   24 units of it. Its strength is about 0.2 just outside the outline. It is the
   theme's glow: the panel's shape blurred by three box blurs of radius 8, at 0.4
   strength.
-- The glow is drawn whatever the system's contrast and transparency settings are.
-  The theme asks for it to be left out when the system wants more contrast or less
-  transparency. This is a recorded departure.
+- The glow **MUST** be left out while the system asks for more contrast or less
+  transparency, as the theme requires:
+
+  | System | More contrast | Less transparency |
+  |---|---|---|
+  | Windows | a contrast theme is on | Transparency effects is off |
+  | macOS | Increase contrast is on | Reduce transparency is on |
+
+  Nothing else changes: the panel keeps its look, its size and its place. This is
+  read at start, and again whenever the system says a setting has changed, so the
+  glow goes and returns without a restart. If a setting cannot be read, that is
+  logged and the widget stays as it is, with the glow at start.
 - Everything beyond the glow is fully transparent. There is no window frame,
   title bar or system shadow.
 - Nothing is animated apart from the changing digits.
@@ -221,7 +230,8 @@ Thyme's own.
 - **MUST NOT** take focus when shown, clicked or dragged.
 - It has no taskbar button and no Dock icon, and is not in the window switcher.
 - It can be dragged from anywhere on the panel. The glow takes clicks wherever
-  it is drawn. Clicks beyond it reach whatever is behind.
+  it is drawn. Clicks beyond it, or where it has been left out, reach whatever is
+  behind.
 - Only one Thyme runs at a time for a signed in user. A second one exits at
   once, without an error, and logs that it did.
 
@@ -414,8 +424,9 @@ Thyme has no console, so the log is the only place a fault can show. It is
   and whether the tray icon was asked for and shown.
 - Every menu choice that changes something records whether it came from the
   widget's menu or the tray's.
-- Redraw, display scaling, wake, tray icon and spoken time faults, which can repeat
-  on every tick, are logged the first time and then each time their count doubles.
+- The glow being left out, and its return, are logged.
+- Redraw, display scaling, wake, tray icon and spoken time faults, and a contrast or
+  transparency setting that cannot be read, all of which can repeat, are logged the first time and then each time their count doubles.
 - **MUST NOT** log a setting's contents, a world clock's label or zone name, or a
   path, which would carry the user's name.
 - If the log cannot be opened, Thyme runs without one.
@@ -428,8 +439,8 @@ Thyme has no console, so the log is the only place a fault can show. It is
   kind. Networking code anywhere in Thyme's own code, Go or Objective-C, fails
   the checks.
 - Runs as the signed in user and never asks for more.
-- The only input from outside is the settings file, the system's own messages
-  and the start at sign in state.
+- The only input from outside is the settings file, the system's own messages, its
+  contrast and transparency settings, and the start at sign in state.
 - Nothing is stored but the settings, the log, the leftover of an interrupted save
   (section 9.2) and, on macOS, an empty lock file named `thyme.lock` in the same
   folder.
@@ -491,7 +502,8 @@ Known limits:
   restarts. World clocks are unaffected, and the log records the change once.
 - A hand edit to the settings takes effect at the next start.
 - Task Manager's disable is read from a part of Windows that Microsoft does not
-  document, so a Windows update could break that reading.
+  document, so a Windows update could break that reading. So is Transparency
+  effects, and then the glow would stay.
 - On macOS, rebuilding the app changes its signature. Open at Login may then have
   to be turned off and on again.
 
@@ -531,6 +543,7 @@ A fault in one of these is a bug like any other.
 | 1 January 2027 | The offline check covers Objective-C | 11 | tests of the check |
 | 1 January 2027 | The menu bar icon is the keyboard's way to the menu on macOS, not yet seen working | 13 | none yet |
 | 1 January 2027 | Version 4: the shared colours, widths, corner radius and glow come from release v1.1.0 of the Thyme theme. Nothing on screen changes | 4, 4.1 to 4.3 | tests of the theme, and every frame compared before and after |
+| 1 January 2027 | Version 5: the glow is left out while the system asks for more contrast or less transparency, as the theme requires | 4.3, 5, 10, 11, 13 | tests of the shared core and the renderer |
 
 These changes have no effect on the contract. They are listed once, so that
 nothing since version 1 is missing:

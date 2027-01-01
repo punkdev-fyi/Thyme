@@ -265,6 +265,9 @@ func (platform *win32Platform) handleMessage(message uint32, wParam uintptr, lPa
 		if wParam == spiSetWorkArea {
 			shell.placeWhereLeft()
 		}
+		// The message does not reliably name what changed, so the settings are read
+		// for any change.
+		shell.displayPreferencesChanged()
 		return 0
 
 	case wmDpiChanged:
@@ -291,6 +294,12 @@ func (platform *win32Platform) handleMessage(message uint32, wParam uintptr, lPa
 		return 0
 	}
 	return defaultWindowProcedure(platform.window, message, wParam, lParam)
+}
+
+func (platform *win32Platform) DisplayPreferences() (DisplayPreferences, error) {
+	moreContrast, contrastError := highContrastOn()
+	lessTransparency, transparencyError := transparencyEffectsOff()
+	return DisplayPreferences{MoreContrast: moreContrast, LessTransparency: lessTransparency}, errors.Join(contrastError, transparencyError)
 }
 
 // NoticeTimeZoneChange logs, once, that Windows' time zone is no longer the

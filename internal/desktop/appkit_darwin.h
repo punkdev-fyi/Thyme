@@ -27,6 +27,10 @@ void thymeMoveWindow(int x, int y);
 void thymeApplyLevel(int alwaysOnTop);
 void thymeSetAccessibleText(const char *text);
 
+// Increase contrast and Reduce transparency, in System Settings.
+int thymeWantsMoreContrast(void);
+int thymeWantsLessTransparency(void);
+
 int thymeAddStatusItem(const uint8_t *pixels, int width, int height, double points);
 void thymeRemoveStatusItem(void);
 
@@ -67,6 +71,7 @@ extern void thymeGoMoveStarted(void);
 extern void thymeGoMoveFinished(void);
 extern void thymeGoScreensChanged(void);
 extern void thymeGoBackingChanged(double scale);
+extern void thymeGoDisplayPreferencesChanged(void);
 extern void thymeGoClockChanged(void);
 extern void thymeGoResumed(void);
 

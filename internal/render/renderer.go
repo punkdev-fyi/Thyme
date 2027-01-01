@@ -37,6 +37,7 @@ const (
 // no allocation, so every tick can check it.
 type staticKey struct {
 	pixelScale    float64
+	glowLeftOut   bool
 	timeRunes     int
 	dateRunes     int
 	zoneTimeRunes [theme.ZoneRowCapacity]int
@@ -74,6 +75,8 @@ type Renderer struct {
 	timeFace   font.Face
 	dateFace   font.Face
 	zoneFace   font.Face
+
+	glowLeftOut bool
 
 	hasStaticLayer        bool
 	currentKey            staticKey
@@ -130,6 +133,12 @@ func validateRequest(text Text, pixelScale float64) error {
 	return nil
 }
 
+// SetGlowShown says whether the next frames have the glow. They do until told
+// otherwise. Nothing else about a frame depends on it, its size included.
+func (renderer *Renderer) SetGlowShown(shown bool) {
+	renderer.glowLeftOut = !shown
+}
+
 // Render returns the frame for text at pixelScale, which is the scale step
 // times the monitor's DPI over 96. The returned pixels are valid until the
 // next call.
@@ -138,6 +147,7 @@ func (renderer *Renderer) Render(text Text, pixelScale float64) (Frame, error) {
 		return Frame{}, requestError
 	}
 	key := staticKeyFor(text, pixelScale)
+	key.glowLeftOut = renderer.glowLeftOut
 	if !renderer.hasStaticLayer || key != renderer.currentKey {
 		if buildError := renderer.rebuildStaticLayer(text, pixelScale, key); buildError != nil {
 			return Frame{}, buildError
@@ -248,7 +258,9 @@ func (renderer *Renderer) rebuildStaticLayer(text Text, pixelScale float64, key 
 	if renderer.shapeRasterizer == nil {
 		renderer.shapeRasterizer = vector.NewRasterizer(layout.canvasWidth, layout.canvasHeight)
 	}
-	drawGlow(renderer.shapeRasterizer, renderer.staticLayer, layout)
+	if !key.glowLeftOut {
+		drawGlow(renderer.shapeRasterizer, renderer.staticLayer, layout)
+	}
 	fillRoundedRectangle(renderer.shapeRasterizer, renderer.staticLayer, layout.panel, layout.panelCornerRadius, 0, theme.PanelFill)
 	drawOutline(renderer.shapeRasterizer, renderer.staticLayer, layout)
 	if layout.hasDivider {

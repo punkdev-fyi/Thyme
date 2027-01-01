@@ -63,7 +63,7 @@ record is in docs/evaluation/ACTUAL_CONTRACT_EVALUATION.md.
 | `internal/clockmodel` | the mock-up instant, daylight saving transitions in every mock-up zone, the date line, next wake at .000, .999 and .980 seconds in both modes, and zone load failures by reason |
 | `internal/settings` | every field round trips; the size bound refuses one byte over before parsing and accepts exactly the bound; every rejection reason, each costing only its field; whole file refusals and overwrite protection; rejections never carry file contents; atomic save, temporary file removed on failure; the fuzz target `FuzzParse` |
 | `internal/theme` | WCAG 2.x AA contrast of every text colour against the panel, computed from the constants; the normal text ratio at every scale; an opaque palette; each shared value equal to the Thyme theme's and to the specification's table, so a later theme cannot change the look unnoticed; the glow reach equals what the box passes spread |
-| `internal/render` | golden images (the mock-up at 100 and 200 percent; zero, one and four zones with seconds on and off); every pixel inside the panel opaque; every pixel beyond the glow transparent; the glow fringe clickable; BGRA conversion; layout widths; static layer caching; the steady state allocation bound |
+| `internal/render` | golden images (the mock-up at 100 and 200 percent; zero, one and four zones with seconds on and off); every pixel inside the panel opaque; every pixel beyond the glow transparent; the glow fringe clickable; without the glow, nothing drawn past the outline and the panel, size and bounds unchanged; BGRA conversion; layout widths; static layer caching; the steady state allocation bound |
 | `third_party/jetbrainsmono` | the vendored files and the embedded font match SHA256SUMS |
 | `internal/placement` | each edge, a corner, larger than the work area (top left wins), the visible panel clamped rather than the transparent margin, the largest overlap or else the nearest monitor, a vanished monitor, pixel scale for every step at 96, 120, 144 and 192 DPI |
 | `internal/eventlog` | the cap, held even when the full file cannot be moved aside, one previous file kept, appending to and rotating an earlier run's log, an oversized record kept whole, paths stripped from logged errors, joined ones included |
@@ -74,6 +74,7 @@ record is in docs/evaluation/ACTUAL_CONTRACT_EVALUATION.md.
 | `internal/desktop`, scale | every step enabled with the current one ticked; each Scale command maps to its step and no other command does |
 | `internal/desktop`, shared core | against a fake platform: start up, each menu command and the surface it logs, never saving over a file not understood, start at login from a temporary exe and when unreadable, clamping, the position saved after a drag, a refused DPI whose suggested position is never read, no tray icon left behind |
 | `internal/desktop`, faults | against the same fake: a refused wake tried again, a clock change while starting, every extreme position, returning with a display, a scaling change in and out of a drag, a click that is not a drag, a scale step too large for the display, tray icon retries, repeated faults logged on doubling, start at login unread or awaiting approval, and each notice coming and going |
+| `internal/desktop`, glow | against the same fake: left out at start for more contrast, less transparency or both; going and returning without a move; an unreadable setting changing nothing and logged on doubling |
 | `internal/desktop`, login item | the approval page opened whenever approval is needed, a refusal included, and any other failure returned |
 | `internal/desktop`, menu labels | each platform's words in the same order |
 | `internal/render`, app icon | golden images at 16, 32, 128 and 256 pixels; a clear margin on the macOS icon grid, the panel colour inside the outline, the hands meeting at the centre; size bounds |
@@ -90,6 +91,8 @@ marks it cleared, in HARDWARE_COMPATIBILITY.md.
 - A click on the glow reaches the widget; a click past it reaches what is behind.
 - Every menu item works from the widget and from the menu bar icon.
 - Always on Top on and off; neither takes focus from the active app.
+- Reduce transparency on, in System Settings: the glow goes at once. Off: it returns.
+  The same for Increase contrast.
 - Open at Login on: Thyme starts at the next login. Off in System Settings: the
   tick goes off.
 
@@ -139,7 +142,8 @@ a 412,824 byte frame at 100 percent.
   passed". Recorded from the conversation; which machines were used and what
   was observed for each item was not written down.
   1. The widget appears with a transparent surround: only the panel and its
-     glow are visible.
+     glow are visible. With Transparency effects off, or a contrast theme on, the
+     glow goes at once, and it returns when that is undone.
   2. It drags from anywhere on the panel, including across monitors.
   3. Ended and started again, it reopens where it was left.
   4. With its monitor unplugged, it is pulled back onto a remaining one.

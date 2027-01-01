@@ -1365,3 +1365,25 @@ github.com/punkdev-fyi/thyme-theme v1.1.0, commit
 - The theme requires the glow to be left out when the system asks for more contrast
   or less transparency. Thyme does not do that. It is in
   IMPLEMENTATION_DEVIATIONS.md.
+
+## The glow and the system's display settings, 1 January 2027
+
+Specification version 5 has Thyme follow the theme's rule in section 2.3, which the
+finding above said it did not.
+
+- Every new test failed against stubs before the code was written.
+- With neither setting on, every frame and icon hashes to the same SHA-256 as in the
+  section above, so the usual look is unchanged.
+- macOS: both settings and the notice of a change are documented in
+  `NSAccessibility.h`.
+- Windows, a contrast theme: `SPI_GETHIGHCONTRAST`, `HIGHCONTRASTW` and
+  `HCF_HIGHCONTRASTON` were read from Microsoft's published documentation.
+- Windows, Transparency effects: the documented reading,
+  `UISettings.AdvancedEffectsEnabled`, needs the Windows Runtime. Thyme reads
+  `EnableTransparency` in the registry instead. Microsoft's pages do not mention it.
+  ExplorerPatcher and other public programs read it the same way.
+- Windows, the notice of a change: `WM_SETTINGCHANGE` does not reliably name what
+  changed, so the settings are read for every one. Microsoft's `windows-rs` does the
+  same.
+- Not seen for real: the settings were not switched on any machine, so neither
+  system's reading, nor its notice of a change, has been seen working.

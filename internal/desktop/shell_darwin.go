@@ -240,6 +240,13 @@ func (platform *macPlatform) MenuLabels() MenuLabels {
 	return macMenuLabels
 }
 
+func (platform *macPlatform) DisplayPreferences() (DisplayPreferences, error) {
+	return DisplayPreferences{
+		MoreContrast:     C.thymeWantsMoreContrast() != 0,
+		LessTransparency: C.thymeWantsLessTransparency() != 0,
+	}, nil
+}
+
 func buildNativeMenu(title string, entries []MenuEntry) unsafe.Pointer {
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
@@ -315,6 +322,11 @@ func thymeGoBackingChanged(scale C.double) {
 	if dpi := dpiFromBackingScale(scale); dpi != activePlatform.shell.dpi {
 		activePlatform.shell.dpiChanged(dpi, nil)
 	}
+}
+
+//export thymeGoDisplayPreferencesChanged
+func thymeGoDisplayPreferencesChanged() {
+	activePlatform.shell.displayPreferencesChanged()
 }
 
 //export thymeGoClockChanged

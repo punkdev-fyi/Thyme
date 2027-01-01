@@ -49,8 +49,10 @@ tag, and which author gates were cleared at which commit.
   `github.com/punkdev-fyi/thyme-theme`. Nothing on screen changes.
 - The menu says when settings are not being saved or start at sign in could not be
   changed, and a system message says when Thyme cannot start.
+- The glow is left out while the system asks for more contrast or less transparency,
+  as the theme requires, and returns when it no longer does.
 - The offline check also covers Objective-C, C and cgo preambles.
-- `SECURITY.md` added, and six entries of `IMPLEMENTATION_DEVIATIONS.md` closed.
+- `SECURITY.md` added, and seven entries of `IMPLEMENTATION_DEVIATIONS.md` closed.
 - **Go 1.27.5**, from 1.27.2, for the `encoding/json` fix to GO-2026-7038
   (excessive memory use while decoding), which govulncheck reported.
 - **Shared code:** the portable half of the Windows shell moved into

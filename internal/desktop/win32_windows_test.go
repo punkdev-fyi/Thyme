@@ -26,6 +26,7 @@ func TestWin32Structs_MatchTheSdkSizes(t *testing.T) {
 		{name: "RECT", actualSize: unsafe.Sizeof(win32Rect{}), expectedSize: 16},
 		{name: "NOTIFYICONDATAW", actualSize: unsafe.Sizeof(win32NotifyIconData{}), expectedSize: 976},
 		{name: "ICONINFO", actualSize: unsafe.Sizeof(win32IconInfo{}), expectedSize: 32},
+		{name: "HIGHCONTRASTW", actualSize: unsafe.Sizeof(win32HighContrast{}), expectedSize: 16},
 	}
 	for _, testCase := range testCases {
 		if testCase.actualSize != testCase.expectedSize {

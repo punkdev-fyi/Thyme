@@ -12,6 +12,7 @@ network. It keeps no secret, password or token, and sends nothing anywhere.
 |---|---|
 | The settings file | read up to 4096 bytes, then every field is checked; a bad field takes its default, and a file that cannot be understood is never saved over |
 | Window messages, on Windows | any program of the same user can send them, so a display scaling Thyme cannot draw at is refused |
+| The system's contrast and transparency settings | only decide whether the glow is drawn; one that cannot be read changes nothing |
 | The start at sign in state | read from the system each time the menu opens, and never changed when it cannot be read |
 
 What is stored is the settings and a log, in the user's own folder. The log holds

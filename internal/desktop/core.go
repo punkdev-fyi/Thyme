@@ -25,6 +25,13 @@ type screenPoint struct {
 	Y int32
 }
 
+// DisplayPreferences is what the person has asked of every program through the
+// system's own settings. Each is true only if it is known to be asked for.
+type DisplayPreferences struct {
+	MoreContrast     bool
+	LessTransparency bool
+}
+
 // platform is what the shell asks of the operating system. Every decision
 // stays in shell, so it is tested with a fake on every host; an implementation
 // only carries each request out. All of it runs on the GUI thread except
@@ -54,6 +61,9 @@ type platform interface {
 	RemoveTrayIcon()
 	SetAccessibleText(text string) error
 	MenuLabels() MenuLabels
+	// DisplayPreferences reads the settings afresh. With an error, what could be
+	// read is still returned.
+	DisplayPreferences() (DisplayPreferences, error)
 	// ShowMenu blocks until the menu closes and returns the chosen command, or
 	// zero if it was dismissed.
 	ShowMenu(entries []MenuEntry, anchor screenPoint) MenuCommand
@@ -95,6 +105,7 @@ type shell struct {
 	trayShown      bool
 	exeIsTemporary bool
 	lastWindowText string
+	glowLeftOut    bool
 
 	// moving is true during a drag, when the widget is the person's to place.
 	moving bool
@@ -112,6 +123,7 @@ type shell struct {
 	presentFailures      int
 	renderFailures       int
 	rejectedDpiChanges   int
+	preferenceFailures   int
 	settingsSaveFailures int
 	tickPostFailures     atomic.Int64
 }
@@ -164,6 +176,7 @@ func (shell *shell) start(folder string) error {
 	shell.reduceScaleToFit()
 	shell.exeIsTemporary = shell.platform.ExeIsTemporary()
 
+	shell.followDisplayPreferences()
 	shell.redraw(&startPosition)
 	shell.placeWhereLeft()
 	shell.platform.Show()
@@ -432,6 +445,36 @@ func (shell *shell) dpiChanged(reportedDpi int, suggestedPosition func() screenP
 	shell.placeWhereLeft()
 	returnMemoryToSystem()
 	shell.logger.Info("dpi changed", "dpi", shell.dpi)
+}
+
+// followDisplayPreferences leaves the glow out while the system asks for more
+// contrast or less transparency (specification 4.3), and reports whether that
+// changed anything. A setting that cannot be read changes nothing.
+func (shell *shell) followDisplayPreferences() bool {
+	preferences, readError := shell.platform.DisplayPreferences()
+	if readError != nil {
+		shell.preferenceFailures++
+		if eventlog.IsWorthLogging(shell.preferenceFailures) {
+			shell.logger.Warn("display preferences not read", "reason", eventlog.ReasonWithoutPath(readError), "count", shell.preferenceFailures)
+		}
+	}
+	leaveOut := preferences.MoreContrast || preferences.LessTransparency
+	if leaveOut == shell.glowLeftOut || (readError != nil && !leaveOut) {
+		return false
+	}
+	shell.glowLeftOut = leaveOut
+	shell.renderer.SetGlowShown(!leaveOut)
+	shell.logger.Info("glow changed", "shown", !leaveOut, "moreContrast", preferences.MoreContrast, "lessTransparency", preferences.LessTransparency)
+	return true
+}
+
+// displayPreferencesChanged runs when the system says a setting has changed, which
+// may be any setting at all.
+func (shell *shell) displayPreferencesChanged() {
+	if shell.followDisplayPreferences() {
+		shell.redraw(nil)
+		returnMemoryToSystem()
+	}
 }
 
 // clockChanged runs when the wall clock or time zone is changed. Go timers run

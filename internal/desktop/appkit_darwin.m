@@ -166,6 +166,10 @@ static void reportContextMenu(void) {
     thymeGoScreensChanged();
 }
 
+- (void)displayPreferencesChanged:(NSNotification *)notification {
+    thymeGoDisplayPreferencesChanged();
+}
+
 - (void)clockChanged:(NSNotification *)notification {
     thymeGoClockChanged();
 }
@@ -187,11 +191,20 @@ void thymeInitApplication(void) {
         [centre addObserver:target selector:@selector(clockChanged:) name:NSSystemClockDidChangeNotification object:nil];
         [centre addObserver:target selector:@selector(clockChanged:) name:NSSystemTimeZoneDidChangeNotification object:nil];
         [NSWorkspace.sharedWorkspace.notificationCenter addObserver:target selector:@selector(resumed:) name:NSWorkspaceDidWakeNotification object:nil];
+        [NSWorkspace.sharedWorkspace.notificationCenter addObserver:target selector:@selector(displayPreferencesChanged:) name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification object:nil];
 
         // A clock showing seconds must keep time while the user is elsewhere,
         // which App Nap would otherwise stop it doing. Idle sleep is unaffected.
         appNapActivity = [NSProcessInfo.processInfo beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep reason:@"Showing the time"];
     }
+}
+
+int thymeWantsMoreContrast(void) {
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+}
+
+int thymeWantsLessTransparency(void) {
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
 }
 
 void thymeRunApplication(void) {

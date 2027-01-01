@@ -54,19 +54,6 @@ changed.
   without being asked; recorded for review.
 - Covering test: the commit message step in `.github/workflows/ci.yml`.
 
-## The glow is drawn whatever the system's contrast settings are
-
-- Rule: the Thyme theme's specification, 2.3, release v1.1.0, requires the glow to
-  be left out when the system asks for more contrast or less transparency, if the
-  tool can tell.
-- Instead: Thyme always draws it, and does not ask the system.
-- Why: Thyme took the theme's values on the condition that nothing on screen
-  changed. The text is on an opaque panel, so its contrast does not depend on the
-  glow.
-- Author's decision: nothing on screen should change, 1 January 2027. Whether to
-  follow the rule later is open.
-- Covering test: the golden images, which all have the glow.
-
 ## No longer departures
 
 ### The settings file carries a version field
@@ -164,3 +151,18 @@ changed.
 - Covering test: `go vet` with `GOOS=darwin CGO_ENABLED=0` in CI; `"C"` is a
   forbidden import outside the shell, proven by
   `TestFindForbiddenImports_FlagsEveryForbiddenImportInPurePackages`.
+
+### The glow is drawn whatever the system's contrast settings are
+
+- Closed: 1 January 2027, because section 4.3 of the specification now requires the
+  glow to be left out then, and Thyme does so.
+- Rule: the Thyme theme's specification, 2.3, release v1.1.0, requires the glow to
+  be left out when the system asks for more contrast or less transparency, if the
+  tool can tell.
+- Instead: Thyme always draws it, and does not ask the system.
+- Why: Thyme took the theme's values on the condition that nothing on screen
+  changed. The text is on an opaque panel, so its contrast does not depend on the
+  glow.
+- Author's decision: nothing on screen should change, 1 January 2027. Whether to
+  follow the rule later is open.
+- Covering test: the golden images, which all have the glow.

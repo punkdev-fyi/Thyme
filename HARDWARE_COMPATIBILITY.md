@@ -37,6 +37,7 @@ on, not for distribution.
 | Working set after ten minutes idle, windows/arm64, release build | 30 MB (WU7, decided by the author in WE8) | reported by the author, 22.4 MB; within budget |
 | Working set after ten minutes idle, windows/amd64, release build | 30 MB | reported by the author, 22.7 MB after running all day; within budget |
 | The WE5, WE6 and WE7 gates again on Windows, for the shared core and for specification version 3 | as in TESTING.md | owed |
+| The glow leaving and returning with the system's contrast and transparency settings, on Windows and macOS | as in TESTING.md | owed |
 | Physical footprint after ten minutes idle, darwin/arm64, release build | not set; the Windows figure measures something different, so the author sets this from the reading | owed |
 
 ## Reference points
