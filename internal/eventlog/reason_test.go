@@ -43,3 +43,24 @@ func TestReasonWithoutPath_KeepsOtherErrorsWhole(t *testing.T) {
 		t.Errorf("expected the message unchanged, got %q", reason)
 	}
 }
+
+// Two failures of one save are joined, and each carries the path.
+func TestReasonWithoutPath_DropsThePathFromEveryJoinedError(t *testing.T) {
+	privatePath := filepath.Join("C:", "Users", "someone.private", "settings.json.1.tmp")
+	failure := fmt.Errorf("writing the temporary settings file: %w", errors.Join(
+		&fs.PathError{Op: "write", Path: privatePath, Err: errors.New("no space")},
+		fmt.Errorf("flushing: %w", &fs.PathError{Op: "sync", Path: privatePath, Err: errors.New("bad disk")}),
+		&os.LinkError{Op: "rename", Old: privatePath, New: privatePath, Err: fs.ErrPermission},
+	))
+
+	reason := ReasonWithoutPath(failure)
+
+	if strings.Contains(reason, "someone.private") {
+		t.Errorf("reason %q still carries the path", reason)
+	}
+	for _, kept := range []string{"write: no space", "flushing: sync: bad disk", "rename: permission denied"} {
+		if !strings.Contains(reason, kept) {
+			t.Errorf("reason %q lost %q", reason, kept)
+		}
+	}
+}

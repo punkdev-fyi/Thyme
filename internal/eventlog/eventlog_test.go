@@ -128,3 +128,26 @@ func TestRelativeFilePath_SitsBesideTheSettingsFile(t *testing.T) {
 		t.Errorf("expected Thyme/thyme.log, got '%s'", RelativeFilePath())
 	}
 }
+
+// Specification 10: the cap holds even when the full log cannot be moved aside,
+// as when another program holds the previous file.
+func TestRotatingFile_HoldsTheCapWhenTheFullFileCannotBeMovedAside(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "thyme.log")
+	if mkdirError := os.MkdirAll(filepath.Join(logPath+".1", "in the way"), 0o755); mkdirError != nil {
+		t.Fatal(mkdirError)
+	}
+	rotatingFile := openOrFail(t, logPath, 100)
+
+	for range 10 {
+		writeOrFail(t, rotatingFile, strings.Repeat("a", 30)+"\n")
+	}
+	writeOrFail(t, rotatingFile, "newest\n")
+
+	current := readOrEmpty(t, logPath)
+	if len(current) > 100 {
+		t.Errorf("expected at most 100 bytes, got %d", len(current))
+	}
+	if !strings.HasSuffix(current, "newest\n") {
+		t.Errorf("expected the newest record kept, got %q", current)
+	}
+}

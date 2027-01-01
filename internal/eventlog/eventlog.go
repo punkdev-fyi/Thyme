@@ -69,17 +69,23 @@ func (rotatingFile *RotatingFile) openCurrent() error {
 	return nil
 }
 
+// rotate moves the full file aside. If something holds the previous file, the
+// full one is emptied instead, because the cap matters more than old records.
 func (rotatingFile *RotatingFile) rotate() error {
 	closeError := rotatingFile.currentFile.Close()
 	rotatingFile.currentFile = nil
 	renameError := os.Rename(rotatingFile.path, rotatingFile.path+previousSuffix)
+	if renameError != nil {
+		renameError = errors.Join(renameError, os.Truncate(rotatingFile.path, 0))
+	}
 	if openError := rotatingFile.openCurrent(); openError != nil {
 		return errors.Join(closeError, renameError, openError)
 	}
 	return errors.Join(closeError, renameError)
 }
 
-// Write appends one record whole. A record is never split across files.
+// Write appends one record whole. A record is never split across files, and is
+// dropped if the full log can be neither moved aside nor emptied.
 func (rotatingFile *RotatingFile) Write(record []byte) (int, error) {
 	rotatingFile.mutex.Lock()
 	defer rotatingFile.mutex.Unlock()
@@ -87,8 +93,9 @@ func (rotatingFile *RotatingFile) Write(record []byte) (int, error) {
 		return 0, errors.New("the log is closed")
 	}
 	if rotatingFile.currentBytes > 0 && rotatingFile.currentBytes+int64(len(record)) > rotatingFile.maximumBytes {
-		if rotateError := rotatingFile.rotate(); rotateError != nil && rotatingFile.currentFile == nil {
-			return 0, fmt.Errorf("rotating the log: %w", rotateError)
+		rotateError := rotatingFile.rotate()
+		if rotatingFile.currentFile == nil || rotatingFile.currentBytes > 0 {
+			return 0, fmt.Errorf("the log is full and could not be rotated: %w", rotateError)
 		}
 	}
 	writtenBytes, writeError := rotatingFile.currentFile.Write(record)
