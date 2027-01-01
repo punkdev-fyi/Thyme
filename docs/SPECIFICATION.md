@@ -43,7 +43,7 @@ numbering. This is where each of those now lives:
 |---|---|
 | Part 1, behaviour | sections 3 to 9 |
 | Part 1.2, standard menus | section 7 |
-| Part 2, packages | the layout table in `README.md` |
+| Part 2, packages | the layout table in `docs/BUILDING.md` |
 | 2.2, the tick | section 3.2 |
 | Part 5, the log | section 10 |
 | Part 6, offline | section 11 |
@@ -554,6 +554,7 @@ nothing since version 1 is missing:
 | 20 November 2026 | The app icon's image comparison allows for rounding between processors | `01823cb` |
 | 1 January 2027 | A banner in the README | `a406ea8` |
 | 1 January 2027 | A toolchain update for a published vulnerability | `7e29284` |
+| 1 January 2027 | The layout table moves from `README.md` to `docs/BUILDING.md` | issue 1 |
 
 WD3, WD6 and WD12 choose how Thyme is built and not what it does, so they are
 recorded in the evaluation record only.

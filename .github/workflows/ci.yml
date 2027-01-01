@@ -91,7 +91,7 @@ jobs:
       - name: fuzz settings parser
         run: go test -run='^$' -fuzz='^FuzzParse$' -fuzztime=30s ./internal/settings
 
-      # The macOS release build and bundle exactly as README.md gives them.
+      # The macOS release build and bundle exactly as docs/BUILDING.md gives them.
       - name: macOS release build and bundle
         if: runner.os == 'macOS'
         env:

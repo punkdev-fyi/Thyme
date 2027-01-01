@@ -1,4 +1,4 @@
-# What the README commands build, at the repository root.
+# What the commands in docs/BUILDING.md build, at the repository root.
 /thyme.exe
 /thyme_amd64.exe
 /thyme_arm64.exe

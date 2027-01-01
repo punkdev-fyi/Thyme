@@ -25,7 +25,7 @@ import (
 const bundleIdentifier = "com.thescottbot.thyme"
 
 // minimumSystemVersion is WD11's floor, and what the build's
-// MACOSX_DEPLOYMENT_TARGET in README.md must match.
+// MACOSX_DEPLOYMENT_TARGET in docs/BUILDING.md must match.
 const minimumSystemVersion = "13.0"
 
 // iconName is the icon's file name in Resources, without its extension, as

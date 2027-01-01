@@ -223,7 +223,7 @@ func longPathName(shortOrLongPath string) string {
 func (platform *win32Platform) ExeIsTemporary() bool {
 	isTemporary := IsInsideFolder(longPathName(platform.exePath), longPathName(os.TempDir()))
 	if isTemporary {
-		platform.shell.logger.Warn("running from the temporary folder: Start with Windows can be turned off but not on; build into a folder of your own, as README.md describes")
+		platform.shell.logger.Warn("running from the temporary folder: Start with Windows can be turned off but not on; build into a folder of your own, as docs/BUILDING.md describes")
 	}
 	return isTemporary
 }

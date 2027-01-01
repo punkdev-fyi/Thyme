@@ -28,7 +28,7 @@ type win32Platform struct {
 
 	// startupTimeZone is the zone Go read once for time.Local; a later change
 	// is noticed and logged but only takes effect on restart (author's
-	// decision after WE5; see README.md, known limitations).
+	// decision after WE5; see docs/SPECIFICATION.md, section 13).
 	startupTimeZone      windows.Timezoneinformation
 	timeZoneChangeLogged bool
 

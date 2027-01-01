@@ -21,7 +21,7 @@ All commands run from the repository root.
 | Settings parser fuzzing | `go test -run='^$' -fuzz='^FuzzParse$' -fuzztime=30s ./internal/settings` | CI: every runner, 30 s per run |
 | Known vulnerabilities | `sh scripts/vulnerabilities.sh`, which runs govulncheck v1.9.0 for the same three | CI: every runner |
 | Release builds and size budget | `sh scripts/build-windows.sh FOLDER`, 6 MiB each | CI: every runner |
-| macOS build and bundle | the macOS commands in README.md, then `codesign --verify --strict` on the bundle and `go run ./tools/sizecheck` on the binary | CI: macos-15 |
+| macOS build and bundle | the macOS commands in docs/BUILDING.md, then `codesign --verify --strict` on the bundle and `go run ./tools/sizecheck` on the binary | CI: macos-15 |
 | Cross builds | `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui" ./...`, and the same with `GOARCH=arm64` | CI: every runner |
 
 The race detector needs cgo on Linux and Windows, so the race runs set
@@ -139,7 +139,7 @@ a 412,824 byte frame at 100 percent.
 
 - WE4: the 100 percent golden image (`internal/render/testdata/golden/mockup_100.png`), viewed beside `docs/theme.png`, is accepted as the theme. Cleared by the author, 13 October 2026, in their words: "theme accepted". Recorded from the conversation; nothing else was written down. The dotted zero, the slightly wider time, the slightly higher date and the missing inner glow were shown to the author before acceptance.
 - WE5, on Windows 11 arm64 and on one amd64 machine, with the exe built as in
-  README.md. Cleared by the author, 13 October 2026, in their words: "WE5 gate
+  docs/BUILDING.md. Cleared by the author, 13 October 2026, in their words: "WE5 gate
   passed". Recorded from the conversation; which machines were used and what
   was observed for each item was not written down.
   1. The widget appears with a transparent surround: only the panel and its
@@ -180,7 +180,7 @@ a 412,824 byte frame at 100 percent.
   the widget keeps its top left corner, a step that would run off the screen
   is pulled back on, and the step chosen is ticked and remembered after Exit
   and restart.
-- WE8. Outstanding. With the release build for each architecture (README.md),
+- WE8. Outstanding. With the release build for each architecture (docs/BUILDING.md),
   start Thyme, leave it idle for ten minutes with seconds on, then read its
   working set with `(Get-Process thyme).WorkingSet64 / 1MB` in PowerShell
   (Task Manager's default Memory column is the private working set, a

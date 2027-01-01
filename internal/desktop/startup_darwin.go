@@ -26,7 +26,7 @@ func (platform *macPlatform) ExeIsTemporary() bool {
 		isTemporary = IsInsideFolder(resolvedPath(exePath), resolvedPath(os.TempDir()))
 	}
 	if isTemporary {
-		platform.shell.logger.Warn("not running from an app bundle of its own: Open at Login can be turned off but not on; build Thyme.app as README.md describes")
+		platform.shell.logger.Warn("not running from an app bundle of its own: Open at Login can be turned off but not on; build Thyme.app as docs/BUILDING.md describes")
 	}
 	return isTemporary
 }

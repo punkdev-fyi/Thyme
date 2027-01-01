@@ -107,7 +107,7 @@ changed.
 
 ### A product package beside those of Part 2
 
-- Closed: 1 January 2027, because the package table is now the layout table in README.md, which lists it.
+- Closed: 1 January 2027, because the package table is now the layout table in docs/BUILDING.md, which lists it.
 - Rule: the specification's Part 2 table lists the packages.
 - Instead: `internal/product` holds the WD2 name constant, standard library
   only.
@@ -122,7 +122,7 @@ changed.
 
 ### An event log package beside those of Part 2
 
-- Closed: 1 January 2027, because the package table is now the layout table in README.md, which lists it.
+- Closed: 1 January 2027, because the package table is now the layout table in docs/BUILDING.md, which lists it.
 - Rule: the specification's Part 2 table lists the packages; Part 5 asks for a
   size capped JSON lines log beside the settings file, one previous file kept.
 - Instead: `internal/eventlog` holds the rotating file, the log's path and the
