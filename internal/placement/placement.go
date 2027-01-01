@@ -106,3 +106,15 @@ const baselineDpi = 96
 func PixelScale(scalePercent int, dpi int) float64 {
 	return float64(scalePercent) / 100 * float64(dpi) / baselineDpi
 }
+
+// farthestCoordinate is far beyond any real arrangement of displays, and near
+// enough that adding a window's size to it cannot overflow. AppKit also refuses,
+// by ending the program, to make a window at the edge of the 32 bit range.
+const farthestCoordinate = 1 << 20
+
+// WithinReach brings a coordinate from the settings file, which may hold any 32
+// bit number, near enough to place a window at. It keeps the side it was on, so
+// the nearest display is still the nearest.
+func WithinReach(coordinate int32) int32 {
+	return max(-farthestCoordinate, min(coordinate, farthestCoordinate))
+}

@@ -128,9 +128,12 @@ static void reportContextMenu(void) {
         if (next.type == NSEventTypeLeftMouseUp) {
             break;
         }
+        if (!moved) {
+            thymeGoMoveStarted();
+            moved = YES;
+        }
         NSPoint mouse = NSEvent.mouseLocation;
         [window setFrameOrigin:NSMakePoint(startOrigin.x + mouse.x - startMouse.x, startOrigin.y + mouse.y - startMouse.y)];
-        moved = YES;
     }
     if (moved) {
         thymeGoMoveFinished();
@@ -405,19 +408,36 @@ int thymeLoginItemStatus(void) {
     return (int)SMAppService.mainAppService.status;
 }
 
-// A login item the user must approve opens the page where they can, so the
-// click is not left looking as if nothing happened.
-char *thymeLoginItemSet(int enable) {
+// The failure's domain and code, not its description, which is the system's own
+// free text and so could name a path in the log.
+static char *failureText(NSError *failure) {
+    return strdup([NSString stringWithFormat:@"%@ %ld", failure.domain, (long)failure.code].UTF8String);
+}
+
+char *thymeLoginItemRegister(void) {
     @autoreleasepool {
-        SMAppService *service = SMAppService.mainAppService;
         NSError *failure = nil;
-        BOOL succeeded = enable ? [service registerAndReturnError:&failure] : [service unregisterAndReturnError:&failure];
-        if (!succeeded) {
-            return strdup(failure.localizedDescription.UTF8String);
-        }
-        if (enable && service.status == SMAppServiceStatusRequiresApproval) {
-            [SMAppService openSystemSettingsLoginItems];
-        }
-        return NULL;
+        return [SMAppService.mainAppService registerAndReturnError:&failure] ? NULL : failureText(failure);
+    }
+}
+
+char *thymeLoginItemUnregister(void) {
+    @autoreleasepool {
+        NSError *failure = nil;
+        return [SMAppService.mainAppService unregisterAndReturnError:&failure] ? NULL : failureText(failure);
+    }
+}
+
+void thymeLoginItemOpenApproval(void) {
+    [SMAppService openSystemSettingsLoginItems];
+}
+
+void thymeShowStartFailure(const char *title, const char *text) {
+    @autoreleasepool {
+        CFOptionFlags response = 0;
+        CFUserNotificationDisplayAlert(0, kCFUserNotificationStopAlertLevel, NULL, NULL, NULL,
+                                       (__bridge CFStringRef)[NSString stringWithUTF8String:title],
+                                       (__bridge CFStringRef)[NSString stringWithUTF8String:text],
+                                       NULL, NULL, NULL, &response);
     }
 }

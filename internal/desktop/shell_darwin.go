@@ -68,11 +68,13 @@ func Run() int {
 	folder, folderError := os.UserConfigDir()
 	if folderError != nil {
 		logger.Error("start failed", "reason", eventlog.ReasonWithoutPath(fmt.Errorf("finding the user data folder: %w", folderError)))
+		showStartFailure()
 		return 1
 	}
 	release, alreadyRunning, lockError := holdSingleInstanceLock(folder)
 	if lockError != nil {
 		logger.Error("single instance check failed", "reason", eventlog.ReasonWithoutPath(lockError))
+		showStartFailure()
 		return 1
 	}
 	if alreadyRunning {
@@ -86,12 +88,22 @@ func Run() int {
 	activePlatform.shell.platform = activePlatform
 	if startError := activePlatform.shell.start(folder); startError != nil {
 		logger.Error("start failed", "reason", eventlog.ReasonWithoutPath(startError))
+		showStartFailure()
 		return 1
 	}
 	C.thymeRunApplication()
 	activePlatform.shell.stop()
 	logger.Info("exited")
 	return 0
+}
+
+// showStartFailure shows a system message and waits for it to be dismissed. It
+// works before the application object exists.
+func showStartFailure() {
+	title, text := C.CString(product.Name), C.CString(StartFailureText)
+	defer C.free(unsafe.Pointer(title))
+	defer C.free(unsafe.Pointer(text))
+	C.thymeShowStartFailure(title, text)
 }
 
 // holdSingleInstanceLock takes an exclusive lock on a file beside the settings.
@@ -201,19 +213,16 @@ func cBool(value bool) C.int {
 	return 0
 }
 
-func (platform *macPlatform) AddTrayIcon() bool {
-	logger := platform.shell.logger
+func (platform *macPlatform) AddTrayIcon() error {
 	iconFrame, renderError := render.RenderTrayIcon(statusItemPixels)
 	if renderError != nil {
-		logger.Warn("tray icon not drawn", "reason", eventlog.ReasonWithoutPath(renderError))
-		return false
+		return fmt.Errorf("drawing the icon: %w", renderError)
 	}
 	result := C.thymeAddStatusItem((*C.uint8_t)(unsafe.Pointer(&iconFrame.Pixels[0])), C.int(iconFrame.Width), C.int(iconFrame.Height), statusItemPoints)
 	if result != 0 {
-		logger.Warn("tray icon not created")
-		return false
+		return errors.New("the icon could not be made into an image")
 	}
-	return true
+	return nil
 }
 
 func (platform *macPlatform) RemoveTrayIcon() {
@@ -286,6 +295,11 @@ func thymeGoStatusItemClicked(x C.int, y C.int) {
 	activePlatform.shell.showMenu(OriginTrayMenu, screenPoint{X: int32(x), Y: int32(y)})
 }
 
+//export thymeGoMoveStarted
+func thymeGoMoveStarted() {
+	activePlatform.shell.moveStarted()
+}
+
 //export thymeGoMoveFinished
 func thymeGoMoveFinished() {
 	activePlatform.shell.moveFinished()
@@ -293,16 +307,13 @@ func thymeGoMoveFinished() {
 
 //export thymeGoScreensChanged
 func thymeGoScreensChanged() {
-	activePlatform.shell.clampOntoAMonitor()
+	activePlatform.shell.placeWhereLeft()
 }
 
 //export thymeGoBackingChanged
 func thymeGoBackingChanged(scale C.double) {
 	if dpi := dpiFromBackingScale(scale); dpi != activePlatform.shell.dpi {
-		// A new scale can change the widget's size in points by rounding, and
-		// the shell clamped it with the old size.
 		activePlatform.shell.dpiChanged(dpi, nil)
-		activePlatform.shell.clampOntoAMonitor()
 	}
 }
 

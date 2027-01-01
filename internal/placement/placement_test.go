@@ -117,3 +117,18 @@ func TestPixelScale_EveryStepAtEveryCommonDpi(t *testing.T) {
 		}
 	}
 }
+
+// Specification 5.1: every position a settings file may hold is safe to use.
+func TestWithinReach_KeepsRealPositionsAndBoundsTheRest(t *testing.T) {
+	for _, real := range []int32{0, 120, -1404, 32767, -32768} {
+		if reached := WithinReach(real); reached != real {
+			t.Errorf("expected %d kept, got %d", real, reached)
+		}
+	}
+	for _, far := range []int32{math.MaxInt32, math.MinInt32, math.MaxInt32 - 378} {
+		reached := WithinReach(far)
+		if (reached > 0) != (far > 0) || reached > 1<<24 || reached < -(1<<24) {
+			t.Errorf("expected %d brought near on its own side, got %d", far, reached)
+		}
+	}
+}

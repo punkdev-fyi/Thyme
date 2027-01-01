@@ -15,8 +15,9 @@ const (
 	MenuSubmenu
 )
 
-// MenuCommand identifies a chosen item. Zero is never used, because
-// TrackPopupMenu returns zero when the menu is dismissed.
+// MenuCommand identifies a chosen item. Zero is never a command, because
+// TrackPopupMenu returns zero when the menu is dismissed; a notice, which cannot
+// be chosen, has it.
 type MenuCommand int
 
 const (
@@ -51,6 +52,13 @@ type MenuState struct {
 	StartAtLoginUnknown bool
 
 	StartAtLoginFromTemporaryExe bool
+
+	// Notices are faults the person should know about, shown above the menu.
+	Notices []string
+
+	// LargestScalePercent is the largest step the present display can draw.
+	// Zero means every step can be.
+	LargestScalePercent int
 }
 
 // MenuLabels is the text of the menu's lines, which is all that differs
@@ -62,6 +70,11 @@ type MenuLabels struct {
 	StartAtLogin string
 	ShowInTray   string
 	Exit         string
+
+	// The notices, which take no access key because they cannot be chosen.
+	FileNotUnderstood  string
+	SaveFailed         string
+	StartAtLoginFailed string
 }
 
 // The Windows labels carry an ampersand before their access key, so every item
@@ -76,6 +89,10 @@ var (
 		StartAtLogin: "Start with &Windows",
 		ShowInTray:   "Show in t&ray",
 		Exit:         "E&xit",
+
+		FileNotUnderstood:  "Settings file not understood: changes are not saved",
+		SaveFailed:         "Settings could not be saved: see thyme.log",
+		StartAtLoginFailed: "Start with Windows could not be changed: see thyme.log",
 	}
 	macMenuLabels = MenuLabels{
 		Seconds:      "Seconds",
@@ -84,6 +101,10 @@ var (
 		StartAtLogin: "Open at Login",
 		ShowInTray:   "Show in Menu Bar",
 		Exit:         "Quit Thyme",
+
+		FileNotUnderstood:  "Settings file not understood: changes are not saved",
+		SaveFailed:         "Settings could not be saved: see thyme.log",
+		StartAtLoginFailed: "Open at Login could not be changed: see thyme.log",
 	}
 )
 
@@ -102,7 +123,7 @@ func BuildMenu(state MenuState) []MenuEntry {
 			Label:   strconv.Itoa(scalePercent) + "%",
 			Command: commandScaleFirst + MenuCommand(stepIndex),
 			Checked: scalePercent == state.Settings.ScalePercent,
-			Enabled: true,
+			Enabled: state.LargestScalePercent == 0 || scalePercent <= state.LargestScalePercent,
 		})
 	}
 	labels := state.Labels
@@ -117,7 +138,14 @@ func BuildMenu(state MenuState) []MenuEntry {
 	if state.StartAtLoginFromTemporaryExe && !startAtLogin.Checked {
 		startAtLogin.Enabled = false
 	}
-	return []MenuEntry{
+	var notices []MenuEntry
+	for _, notice := range state.Notices {
+		notices = append(notices, MenuEntry{Kind: MenuItem, Label: notice})
+	}
+	if len(notices) > 0 {
+		notices = append(notices, MenuEntry{Kind: MenuSeparator})
+	}
+	return append(notices, []MenuEntry{
 		toggle(labels.Seconds, CommandSeconds, state.Settings.ShowSeconds),
 		{Kind: MenuSubmenu, Label: labels.Scale, Enabled: true, Children: scaleEntries},
 		{Kind: MenuSeparator},
@@ -126,7 +154,7 @@ func BuildMenu(state MenuState) []MenuEntry {
 		toggle(labels.ShowInTray, CommandShowInTray, state.Settings.ShowInTray),
 		{Kind: MenuSeparator},
 		{Kind: MenuItem, Label: labels.Exit, Command: CommandExit, Enabled: true},
-	}
+	}...)
 }
 
 // ScalePercentForCommand maps a Scale submenu command back to its step. It is

@@ -107,3 +107,15 @@ func TestBuildMenu_ScaleIsASubmenu(t *testing.T) {
 		t.Errorf("expected Scale to be a submenu with entries, got %+v", entries[1])
 	}
 }
+
+// Specification 7: notices are greyed lines above a separator.
+func TestBuildMenu_PutsNoticesFirstAndGreyed(t *testing.T) {
+	entries := BuildMenu(MenuState{Labels: macMenuLabels, Settings: settings.Defaults(), Notices: []string{"first", "second"}})
+
+	if len(entries) < 4 || entries[0].Label != "first" || entries[1].Label != "second" || entries[2].Kind != MenuSeparator || entries[3].Label != macMenuLabels.Seconds {
+		t.Fatalf("expected both notices, a separator, then the menu, got %v", topLevelSummary(entries))
+	}
+	if entries[0].Enabled || entries[1].Enabled {
+		t.Error("expected notices greyed")
+	}
+}

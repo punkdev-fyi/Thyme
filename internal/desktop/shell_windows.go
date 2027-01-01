@@ -68,6 +68,7 @@ func Run() int {
 	}
 	if mutexError != nil {
 		logger.Error("single instance check failed", "reason", eventlog.ReasonWithoutPath(mutexError))
+		showErrorMessage(product.Name, StartFailureText)
 		return 1
 	}
 	defer windows.CloseHandle(mutex)
@@ -75,12 +76,14 @@ func Run() int {
 	folder, folderError := localAppDataFolder()
 	if folderError != nil {
 		logger.Error("start failed", "reason", eventlog.ReasonWithoutPath(fmt.Errorf("finding the local app data folder: %w", folderError)))
+		showErrorMessage(product.Name, StartFailureText)
 		return 1
 	}
 	activePlatform = &win32Platform{shell: &shell{logger: logger}}
 	activePlatform.shell.platform = activePlatform
 	if startError := activePlatform.shell.start(folder); startError != nil {
 		logger.Error("start failed", "reason", eventlog.ReasonWithoutPath(startError))
+		showErrorMessage(product.Name, StartFailureText)
 		return 1
 	}
 	loopError := pumpMessages()
@@ -246,17 +249,21 @@ func (platform *win32Platform) handleMessage(message uint32, wParam uintptr, lPa
 		// the widget itself and Thyme needs no drag code.
 		return htCaption
 
+	case wmEnterSizeMove:
+		shell.moveStarted()
+		return 0
+
 	case wmExitSizeMove:
 		shell.moveFinished()
 		return 0
 
 	case wmDisplayChange:
-		shell.clampOntoAMonitor()
+		shell.placeWhereLeft()
 		return 0
 
 	case wmSettingChange:
 		if wParam == spiSetWorkArea {
-			shell.clampOntoAMonitor()
+			shell.placeWhereLeft()
 		}
 		return 0
 

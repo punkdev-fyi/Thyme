@@ -49,8 +49,8 @@ type platform interface {
 	MoveWindow(position screenPoint) error
 	ApplyLevel(alwaysOnTop bool) error
 
-	// AddTrayIcon returns whether the icon is now shown, logging any failure.
-	AddTrayIcon() bool
+	// AddTrayIcon shows the icon, or says why it could not.
+	AddTrayIcon() error
 	RemoveTrayIcon()
 	SetAccessibleText(text string) error
 	MenuLabels() MenuLabels
@@ -96,12 +96,32 @@ type shell struct {
 	exeIsTemporary bool
 	lastWindowText string
 
+	// moving is true during a drag, when the widget is the person's to place.
+	moving bool
+	// boundsAtMoveStart tells a drag from a click that moved nothing. Nil if the
+	// window could not be measured, which counts as a drag.
+	boundsAtMoveStart *placement.Rectangle
+	// closing is true once Exit is chosen, so a last tick adds nothing back.
+	closing bool
+
+	lastSaveFailed          bool
+	lastStartupChangeFailed bool
+
+	trayFailures         int
+	windowTextFailures   int
 	presentFailures      int
 	renderFailures       int
 	rejectedDpiChanges   int
 	settingsSaveFailures int
 	tickPostFailures     atomic.Int64
 }
+
+// StartFailureText is what the platform shows when Thyme cannot start, since
+// nobody is looking at a log at sign in.
+const StartFailureText = "Thyme could not start. The reason is in thyme.log, in the same folder as its settings."
+
+// tickRetryDelay is the pause before a wake the system refused is tried again.
+const tickRetryDelay = time.Second
 
 // openLogger logs to the capped file beside the settings. If that cannot be
 // opened there is nowhere else a GUI program can report, so logging is
@@ -135,16 +155,17 @@ func (shell *shell) start(folder string) error {
 	}
 	shell.renderer = renderer
 
-	startPosition := screenPoint{X: shell.current.Position.X, Y: shell.current.Position.Y}
+	startPosition := shell.placeLeft()
 	dpi, createError := shell.platform.CreateWindow(startPosition)
 	if createError != nil {
 		return createError
 	}
 	shell.dpi = dpi
+	shell.reduceScaleToFit()
 	shell.exeIsTemporary = shell.platform.ExeIsTemporary()
 
 	shell.redraw(&startPosition)
-	shell.clampOntoAMonitor()
+	shell.placeWhereLeft()
 	shell.platform.Show()
 	shell.applyLevel()
 	if shell.current.ShowInTray {
@@ -166,7 +187,9 @@ func (shell *shell) start(folder string) error {
 	}
 	shell.logger.Info("started", append(fields, shell.platform.StartLogFields()...)...)
 
-	shell.tickTimer = time.AfterFunc(clockmodel.NextWake(time.Now(), shell.current.ShowSeconds), shell.postTick)
+	// Assigned before it is aimed, because postTick reads the field.
+	shell.tickTimer = time.AfterFunc(time.Hour, shell.postTick)
+	shell.aimTimer()
 	return nil
 }
 
@@ -194,28 +217,41 @@ func (shell *shell) stop() {
 }
 
 // postTick runs on the timer's goroutine. It never touches the window, only
-// asks the GUI thread to tick.
+// asks the GUI thread to tick. Only a tick re-aims the timer, so a refused post
+// must arrange its own next try or the clock would stop.
 func (shell *shell) postTick() {
 	if postError := shell.platform.PostTick(); postError != nil {
 		failureCount := shell.tickPostFailures.Add(1)
 		if eventlog.IsWorthLogging(int(failureCount)) {
 			shell.logger.Warn("tick could not be posted", "reason", eventlog.ReasonWithoutPath(postError), "count", failureCount)
 		}
+		shell.tickTimer.Reset(tickRetryDelay)
 	}
 }
 
 // tick is the GUI thread's half of the timer.
 func (shell *shell) tick() {
+	if shell.closing {
+		return
+	}
 	now := time.Now()
 	shell.redraw(nil)
 	shell.aimTimer()
 	shell.platform.TickHousekeeping()
+	if shell.current.ShowInTray && !shell.trayShown {
+		shell.addTrayIcon()
+	}
 	shell.updateWindowText(now)
 }
 
 // aimTimer re-aims from a fresh reading of the wall clock every time, never
-// a fixed period, so drift cannot accumulate (specification 2.2).
+// a fixed period, so drift cannot accumulate (specification 3.2). Before the
+// timer exists there is nothing to aim: the system can report a clock change
+// while Thyme starts, and start aims it at the end.
 func (shell *shell) aimTimer() {
+	if shell.tickTimer == nil {
+		return
+	}
 	shell.tickTimer.Reset(clockmodel.NextWake(time.Now(), shell.current.ShowSeconds))
 }
 
@@ -256,26 +292,55 @@ func (shell *shell) redraw(moveTo *screenPoint) {
 	})
 }
 
-// clampOntoAMonitor keeps the panel on the monitor it belongs to, or the
-// nearest one if its monitor has gone. The decision is placement's; this only
-// gathers the rectangles and applies the answer.
-func (shell *shell) clampOntoAMonitor() {
+// placeLeft is the place the widget was last left in, brought near enough for
+// any platform to use, since the settings file may hold any 32 bit number.
+func (shell *shell) placeLeft() screenPoint {
+	return screenPoint{X: placement.WithinReach(shell.current.Position.X), Y: placement.WithinReach(shell.current.Position.Y)}
+}
+
+// placeWhereLeft puts the widget back in the place it was left in, moved only as
+// far as keeps the panel on a display. Working from that place, and not from
+// wherever the widget is now, is what returns it when its display comes back.
+func (shell *shell) placeWhereLeft() {
+	if shell.moving {
+		return
+	}
 	current, rectangleError := shell.platform.WindowBounds()
 	if rectangleError != nil {
 		shell.logger.Warn("window rectangle unavailable", "reason", eventlog.ReasonWithoutPath(rectangleError))
 		return
 	}
+	left := shell.placeLeft()
+	shell.placeOnADisplay(current, placement.Rectangle{
+		Left: left.X, Top: left.Y, Right: left.X + current.Width(), Bottom: left.Y + current.Height(),
+	})
+}
+
+// placeOnADisplay moves the widget to wanted, or as near as keeps the panel on
+// the display it belongs to, or the nearest one if that has gone. The decision
+// is placement's; this only gathers the rectangles and applies the answer.
+func (shell *shell) placeOnADisplay(current placement.Rectangle, wanted placement.Rectangle) {
 	workAreas, enumerationError := shell.platform.WorkAreas()
 	if enumerationError != nil {
 		shell.logger.Warn("monitors not enumerated", "reason", eventlog.ReasonWithoutPath(enumerationError))
 		return
 	}
-	placed, found := placement.Place(current, shell.panelBounds, workAreas)
+	placed, found := placement.Place(wanted, shell.panelBounds, workAreas)
 	if !found || placed == current {
 		return
 	}
 	if moveError := shell.platform.MoveWindow(screenPoint{X: placed.Left, Y: placed.Top}); moveError != nil {
 		shell.logger.Warn("window not moved on screen", "reason", eventlog.ReasonWithoutPath(moveError))
+	}
+}
+
+// moveStarted runs when a drag begins. Until moveFinished, nothing else moves the
+// widget.
+func (shell *shell) moveStarted() {
+	shell.moving = true
+	shell.boundsAtMoveStart = nil
+	if bounds, rectangleError := shell.platform.WindowBounds(); rectangleError == nil {
+		shell.boundsAtMoveStart = &bounds
 	}
 }
 
@@ -290,10 +355,42 @@ func (shell *shell) rememberPosition() {
 	shell.saveSettings("drag")
 }
 
-// moveFinished runs when a drag ends.
+// moveFinished runs when a drag ends. Windows also reports a plain click this
+// way, and a click does not change where the widget was left.
 func (shell *shell) moveFinished() {
-	shell.clampOntoAMonitor()
+	shell.moving = false
+	startedAt := shell.boundsAtMoveStart
+	shell.boundsAtMoveStart = nil
+	if dropped, rectangleError := shell.platform.WindowBounds(); rectangleError == nil {
+		if startedAt != nil && *startedAt == dropped {
+			return
+		}
+		shell.placeOnADisplay(dropped, dropped)
+	}
 	shell.rememberPosition()
+}
+
+// largestScalePercent is the largest step the present display can draw, or zero
+// if it can draw none, as when its DPI could not be read.
+func (shell *shell) largestScalePercent() int {
+	largest := 0
+	for _, scalePercent := range settings.ScaleStepsPercent() {
+		if render.IsRenderableScale(placement.PixelScale(scalePercent, shell.dpi)) {
+			largest = scalePercent
+		}
+	}
+	return largest
+}
+
+// reduceScaleToFit replaces a saved step the display cannot draw, which would
+// otherwise leave the widget blank.
+func (shell *shell) reduceScaleToFit() {
+	largest := shell.largestScalePercent()
+	if largest == 0 || shell.current.ScalePercent <= largest {
+		return
+	}
+	shell.logger.Warn("scale reduced: the saved step cannot be drawn on this display", "saved", shell.current.ScalePercent, "used", largest, "dpi", shell.dpi)
+	shell.current.ScalePercent = largest
 }
 
 // saveSettings writes the settings file, a change outside the process, so it
@@ -304,7 +401,9 @@ func (shell *shell) saveSettings(origin ActionOrigin) {
 		shell.logger.Info("settings not saved: the file on disk was not understood and is kept", "origin", string(origin))
 		return
 	}
-	if saveError := settings.Save(shell.settingsPath, shell.current); saveError != nil {
+	saveError := settings.Save(shell.settingsPath, shell.current)
+	shell.lastSaveFailed = saveError != nil
+	if saveError != nil {
 		shell.settingsSaveFailures++
 		shell.logger.Warn("settings not saved", "origin", string(origin), "reason", eventlog.ReasonWithoutPath(saveError), "count", shell.settingsSaveFailures)
 	}
@@ -330,6 +429,7 @@ func (shell *shell) dpiChanged(reportedDpi int, suggestedPosition func() screenP
 		moveTo = &suggested
 	}
 	shell.redraw(moveTo)
+	shell.placeWhereLeft()
 	returnMemoryToSystem()
 	shell.logger.Info("dpi changed", "dpi", shell.dpi)
 }
@@ -356,8 +456,19 @@ func (shell *shell) applyLevel() {
 	}
 }
 
+// addTrayIcon asks for the icon. Each tick asks again while it is wanted and not
+// shown, because the system can refuse it when busy, as at sign in.
 func (shell *shell) addTrayIcon() {
-	shell.trayShown = shell.platform.AddTrayIcon()
+	addError := shell.platform.AddTrayIcon()
+	shell.trayShown = addError == nil
+	if addError == nil {
+		shell.trayFailures = 0
+		return
+	}
+	shell.trayFailures++
+	if eventlog.IsWorthLogging(shell.trayFailures) {
+		shell.logger.Warn("tray icon not shown", "reason", eventlog.ReasonWithoutPath(addError), "count", shell.trayFailures)
+	}
 }
 
 // removeTrayIcon never checks whether the icon was added, so an exit can never
@@ -375,7 +486,10 @@ func (shell *shell) updateWindowText(now time.Time) {
 		return
 	}
 	if textError := shell.platform.SetAccessibleText(spoken); textError != nil {
-		shell.logger.Warn("window text not set", "reason", eventlog.ReasonWithoutPath(textError))
+		shell.windowTextFailures++
+		if eventlog.IsWorthLogging(shell.windowTextFailures) {
+			shell.logger.Warn("window text not set", "reason", eventlog.ReasonWithoutPath(textError), "count", shell.windowTextFailures)
+		}
 		return
 	}
 	shell.lastWindowText = spoken
@@ -390,13 +504,32 @@ func (shell *shell) startAtLoginState() (bool, bool) {
 	return enabled, false
 }
 
+// notices are the faults a person choosing from the menu needs to know about,
+// for as long as each lasts.
+func (shell *shell) notices(labels MenuLabels) []string {
+	var notices []string
+	if !shell.overwriteAllowed {
+		notices = append(notices, labels.FileNotUnderstood)
+	}
+	if shell.lastSaveFailed {
+		notices = append(notices, labels.SaveFailed)
+	}
+	if shell.lastStartupChangeFailed {
+		notices = append(notices, labels.StartAtLoginFailed)
+	}
+	return notices
+}
+
 // showMenu builds the menu fresh, so the start at login tick is read from the
 // operating system every time it opens. Opening a menu can raise the widget,
 // so the level is reapplied afterwards.
 func (shell *shell) showMenu(origin ActionOrigin, anchor screenPoint) {
 	startAtLogin, unknown := shell.startAtLoginState()
+	labels := shell.platform.MenuLabels()
 	entries := BuildMenu(MenuState{
-		Labels:                       shell.platform.MenuLabels(),
+		Labels:                       labels,
+		Notices:                      shell.notices(labels),
+		LargestScalePercent:          shell.largestScalePercent(),
 		Settings:                     shell.current,
 		StartAtLogin:                 startAtLogin,
 		StartAtLoginUnknown:          unknown,
@@ -421,7 +554,7 @@ func (shell *shell) perform(command MenuCommand, origin ActionOrigin) {
 		shell.current.ShowSeconds = !shell.current.ShowSeconds
 		shell.logger.Info("seconds toggled", "showSeconds", shell.current.ShowSeconds, "origin", string(origin))
 		shell.redraw(nil)
-		shell.clampOntoAMonitor()
+		shell.placeWhereLeft()
 		shell.aimTimer()
 		returnMemoryToSystem()
 		shell.saveSettings(origin)
@@ -433,14 +566,26 @@ func (shell *shell) perform(command MenuCommand, origin ActionOrigin) {
 		shell.saveSettings(origin)
 
 	case CommandStartAtLogin:
-		enabled, _ := shell.startAtLoginState()
+		// A state that cannot be read would be taken for off, and turning it off
+		// would turn it on.
+		enabled, unknown := shell.startAtLoginState()
+		if unknown {
+			shell.logger.Warn("start at login not changed: its state could not be read", "origin", string(origin))
+			return
+		}
 		change := StartupChange{Enable: !enabled, Origin: origin}
 		if change.Enable && shell.exeIsTemporary {
 			shell.logger.Warn("start at login not turned on: this program is not where it will stay", "origin", string(origin))
 			return
 		}
-		if changeError := shell.platform.ChangeStartup(change); changeError != nil {
+		changeError := shell.platform.ChangeStartup(change)
+		shell.lastStartupChangeFailed = changeError != nil
+		if changeError != nil {
 			shell.logger.Warn("start at login not changed", "enable", change.Enable, "origin", string(origin), "reason", eventlog.ReasonWithoutPath(changeError))
+			return
+		}
+		if nowEnabled, unknown := shell.startAtLoginState(); unknown || nowEnabled != change.Enable {
+			shell.logger.Warn("start at login not yet in effect: the system does not report it", "enable", change.Enable, "origin", string(origin))
 			return
 		}
 		shell.logger.Info("start at login changed", "enable", change.Enable, "origin", string(origin))
@@ -457,6 +602,7 @@ func (shell *shell) perform(command MenuCommand, origin ActionOrigin) {
 
 	case CommandExit:
 		shell.logger.Info("exit chosen", "origin", string(origin))
+		shell.closing = true
 		shell.saveSettings(origin)
 		shell.removeTrayIcon()
 		shell.platform.Close()
@@ -470,10 +616,14 @@ func (shell *shell) changeScale(scalePercent int, origin ActionOrigin) {
 	if scalePercent == shell.current.ScalePercent {
 		return
 	}
+	if largest := shell.largestScalePercent(); scalePercent > largest {
+		shell.logger.Warn("scale not changed: the widget cannot be drawn at that size on this display", "scalePercent", scalePercent, "largest", largest, "origin", string(origin))
+		return
+	}
 	shell.current.ScalePercent = scalePercent
 	shell.logger.Info("scale changed", "scalePercent", scalePercent, "origin", string(origin))
 	shell.redraw(nil)
-	shell.clampOntoAMonitor()
+	shell.placeWhereLeft()
 	returnMemoryToSystem()
 	shell.saveSettings(origin)
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/TheScottBot/Thyme/internal/eventlog"
@@ -28,6 +29,18 @@ type fakePlatform struct {
 	chosen         MenuCommand
 	startupEnabled bool
 	startupError   error
+	createdAt      screenPoint
+	textError      error
+
+	startupReads, startupFailsAfterReads int
+	startupChangeError                   error
+	startupAwaitsApproval                bool
+
+	// whileAddingTrayIcon stands in for what Windows delivers during the call.
+	whileAddingTrayIcon func()
+
+	postsToFail int64
+	posts       atomic.Int64
 
 	trayAdds, trayRemoves, closes, levelCalls, presents int
 	housekeepings, timeZoneNotices                      int
@@ -40,6 +53,7 @@ type fakePlatform struct {
 }
 
 func (fake *fakePlatform) CreateWindow(position screenPoint) (int, error) {
+	fake.createdAt = position
 	fake.bounds = placement.Rectangle{Left: position.X, Top: position.Y, Right: position.X + 100, Bottom: position.Y + 50}
 	return fake.dpi, nil
 }
@@ -48,7 +62,16 @@ func (fake *fakePlatform) ExeIsTemporary() bool { return fake.exeIsTemporary }
 func (fake *fakePlatform) Present(frame render.Frame, moveTo *screenPoint) error {
 	fake.presents++
 	fake.presentedMoves = append(fake.presentedMoves, moveTo)
+	if moveTo != nil {
+		fake.placeAt(*moveTo)
+	}
 	return nil
+}
+
+// placeAt moves the fake window, keeping its size.
+func (fake *fakePlatform) placeAt(position screenPoint) {
+	width, height := fake.bounds.Width(), fake.bounds.Height()
+	fake.bounds = placement.Rectangle{Left: position.X, Top: position.Y, Right: position.X + width, Bottom: position.Y + height}
 }
 func (fake *fakePlatform) InsetsToScreenUnits(pixels placement.Insets) placement.Insets {
 	return placement.Insets{}
@@ -57,6 +80,7 @@ func (fake *fakePlatform) WindowBounds() (placement.Rectangle, error) { return f
 func (fake *fakePlatform) WorkAreas() ([]placement.Rectangle, error)  { return fake.workAreas, nil }
 func (fake *fakePlatform) MoveWindow(position screenPoint) error {
 	fake.moves = append(fake.moves, position)
+	fake.placeAt(position)
 	return nil
 }
 func (fake *fakePlatform) ApplyLevel(alwaysOnTop bool) error {
@@ -64,14 +88,20 @@ func (fake *fakePlatform) ApplyLevel(alwaysOnTop bool) error {
 	fake.lastLevel = alwaysOnTop
 	return nil
 }
-func (fake *fakePlatform) AddTrayIcon() bool {
+func (fake *fakePlatform) AddTrayIcon() error {
 	fake.trayAdds++
-	return fake.trayWorks
+	if fake.whileAddingTrayIcon != nil {
+		fake.whileAddingTrayIcon()
+	}
+	if !fake.trayWorks {
+		return errors.New("no tray")
+	}
+	return nil
 }
 func (fake *fakePlatform) RemoveTrayIcon() { fake.trayRemoves++ }
 func (fake *fakePlatform) SetAccessibleText(text string) error {
 	fake.accessibleTexts = append(fake.accessibleTexts, text)
-	return nil
+	return fake.textError
 }
 func (fake *fakePlatform) MenuLabels() MenuLabels { return macMenuLabels }
 func (fake *fakePlatform) ShowMenu(entries []MenuEntry, anchor screenPoint) MenuCommand {
@@ -79,14 +109,26 @@ func (fake *fakePlatform) ShowMenu(entries []MenuEntry, anchor screenPoint) Menu
 	return fake.chosen
 }
 func (fake *fakePlatform) StartupEnabled() (bool, error) {
+	fake.startupReads++
+	if fake.startupFailsAfterReads > 0 && fake.startupReads > fake.startupFailsAfterReads {
+		return false, errors.New("no answer")
+	}
 	return fake.startupEnabled, fake.startupError
 }
 func (fake *fakePlatform) ChangeStartup(change StartupChange) error {
 	fake.startupChanges = append(fake.startupChanges, change)
-	fake.startupEnabled = change.Enable
+	if fake.startupChangeError != nil {
+		return fake.startupChangeError
+	}
+	fake.startupEnabled = change.Enable && !fake.startupAwaitsApproval
 	return nil
 }
-func (fake *fakePlatform) PostTick() error       { return nil }
+func (fake *fakePlatform) PostTick() error {
+	if fake.posts.Add(1) <= fake.postsToFail {
+		return errors.New("queue full")
+	}
+	return nil
+}
 func (fake *fakePlatform) TickHousekeeping()     { fake.housekeepings++ }
 func (fake *fakePlatform) NoticeTimeZoneChange() { fake.timeZoneNotices++ }
 func (fake *fakePlatform) StartLogFields() []any { return []any{"platformField", true} }
@@ -322,10 +364,10 @@ func TestMoveFinished_ClampsThenRemembersWhereTheWindowIs(t *testing.T) {
 
 func TestClamp_PullsAWindowBackOnScreen(t *testing.T) {
 	fixture := startShell(t, newFakePlatform(), "")
-	fixture.fake.bounds = placement.Rectangle{Left: 3950, Top: 100, Right: 4050, Bottom: 150}
+	fixture.shell.current.Position = settings.Position{X: 3950, Y: 100}
 	fixture.fake.moves = nil
 
-	fixture.shell.clampOntoAMonitor()
+	fixture.shell.placeWhereLeft()
 
 	if len(fixture.fake.moves) != 1 || fixture.fake.moves[0] != (screenPoint{X: 3900, Y: 100}) {
 		t.Errorf("expected one move back on screen, got %+v", fixture.fake.moves)

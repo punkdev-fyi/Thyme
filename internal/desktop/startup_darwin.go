@@ -49,10 +49,20 @@ func (platform *macPlatform) StartupEnabled() (bool, error) {
 }
 
 func (platform *macPlatform) ChangeStartup(change StartupChange) error {
-	if change.Origin == "" {
-		return errors.New("a startup change must say which surface asked for it")
-	}
-	failure := C.thymeLoginItemSet(cBool(change.Enable))
+	return ChangeLoginItem(systemLoginItem{}, change)
+}
+
+// systemLoginItem is the real LoginItem, this app's own.
+type systemLoginItem struct{}
+
+func (systemLoginItem) Register() error   { return loginItemError(C.thymeLoginItemRegister()) }
+func (systemLoginItem) Unregister() error { return loginItemError(C.thymeLoginItemUnregister()) }
+func (systemLoginItem) NeedsApproval() bool {
+	return C.thymeLoginItemStatus() == C.thymeLoginItemRequiresApproval
+}
+func (systemLoginItem) OpenApproval() { C.thymeLoginItemOpenApproval() }
+
+func loginItemError(failure *C.char) error {
 	if failure == nil {
 		return nil
 	}

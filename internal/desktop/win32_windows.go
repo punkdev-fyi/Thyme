@@ -1,6 +1,6 @@
 package desktop
 
-// This file is the only one in Thyme that uses unsafe (specification WE5).
+// This file is the only one in the Windows build that uses unsafe.
 // Every function, constant and struct here was read from the Windows SDK
 // 10.0.26100.0 headers (WinUser.h, wingdi.h, windef.h); none of them is
 // exposed by golang.org/x/sys/windows v0.49.0, which is why each export is
@@ -28,6 +28,7 @@ var (
 	procGetMonitorInfoW               = user32.NewProc("GetMonitorInfoW")
 	procGetWindowRect                 = user32.NewProc("GetWindowRect")
 	procLoadCursorW                   = user32.NewProc("LoadCursorW")
+	procMessageBoxW                   = user32.NewProc("MessageBoxW")
 	procPostMessageW                  = user32.NewProc("PostMessageW")
 	procPostQuitMessage               = user32.NewProc("PostQuitMessage")
 	procRegisterClassExW              = user32.NewProc("RegisterClassExW")
@@ -57,6 +58,7 @@ const (
 	wmDisplayChange  = 0x007E
 	wmNcHitTest      = 0x0084
 	wmPowerBroadcast = 0x0218
+	wmEnterSizeMove  = 0x0231
 	wmExitSizeMove   = 0x0232
 	wmDpiChanged     = 0x02E0
 	wmApp            = 0x8000
@@ -82,6 +84,9 @@ const (
 	dibRgbColors = 0
 
 	idcArrow = 32512
+
+	mbIconError     = 0x00000010
+	mbSetForeground = 0x00010000
 
 	// dpiAwarenessContextPerMonitorAwareV2 is ((DPI_AWARENESS_CONTEXT)-4).
 	dpiAwarenessContextPerMonitorAwareV2 = ^uintptr(3)
@@ -225,6 +230,12 @@ func postMessage(window uintptr, message uint32) error {
 		return callError
 	}
 	return nil
+}
+
+// showErrorMessage shows a message box and waits for it to be dismissed.
+func showErrorMessage(title string, text string) {
+	// MessageBoxW reads both strings during the call.
+	procMessageBoxW.Call(0, uintptr(unsafe.Pointer(utf16OrPanic(text))), uintptr(unsafe.Pointer(utf16OrPanic(title))), mbIconError|mbSetForeground)
 }
 
 func postQuitMessage() {
@@ -410,6 +421,7 @@ const (
 	wmUser       = 0x0400
 
 	nimAdd        = 0x00000000
+	nimModify     = 0x00000001
 	nimDelete     = 0x00000002
 	nimSetVersion = 0x00000004
 

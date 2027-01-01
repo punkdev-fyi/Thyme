@@ -51,13 +51,19 @@ enum {
     thymeLoginItemNotFound = 3
 };
 int thymeLoginItemStatus(void);
-// Returns NULL on success, or a message to be freed by the caller.
-char *thymeLoginItemSet(int enable);
+// Each returns NULL on success, or the failure to be freed by the caller.
+char *thymeLoginItemRegister(void);
+char *thymeLoginItemUnregister(void);
+void thymeLoginItemOpenApproval(void);
+
+// Shows a system message and waits for it to be dismissed.
+void thymeShowStartFailure(const char *title, const char *text);
 
 // Implemented in Go, called on the main thread.
 extern void thymeGoTick(void);
 extern void thymeGoContextMenu(int x, int y);
 extern void thymeGoStatusItemClicked(int x, int y);
+extern void thymeGoMoveStarted(void);
 extern void thymeGoMoveFinished(void);
 extern void thymeGoScreensChanged(void);
 extern void thymeGoBackingChanged(double scale);

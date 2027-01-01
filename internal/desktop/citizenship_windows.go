@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"os"
 
 	"golang.org/x/sys/windows"
@@ -94,31 +95,31 @@ func (platform *win32Platform) trayNotifyData() win32NotifyIconData {
 // AddTrayIcon adds the icon, drawing it from the theme at the system's small
 // icon size. Version 4 makes Windows report keyboard selection as well as
 // clicks, which is the keyboard's way to the menu (WD9).
-func (platform *win32Platform) AddTrayIcon() bool {
-	logger := platform.shell.logger
+func (platform *win32Platform) AddTrayIcon() error {
 	if platform.trayIcon == 0 {
 		iconFrame, renderError := render.RenderTrayIcon(smallIconSize())
 		if renderError != nil {
-			logger.Warn("tray icon not drawn", "reason", eventlog.ReasonWithoutPath(renderError))
-			return false
+			return fmt.Errorf("drawing the icon: %w", renderError)
 		}
 		icon, iconError := createIcon(iconFrame.Pixels, iconFrame.Width, iconFrame.Height)
 		if iconError != nil {
-			logger.Warn("tray icon not created", "reason", eventlog.ReasonWithoutPath(iconError))
-			return false
+			return fmt.Errorf("creating the icon: %w", iconError)
 		}
 		platform.trayIcon = icon
 	}
 	notifyData := platform.trayNotifyData()
 	if addError := notifyIcon(nimAdd, &notifyData); addError != nil {
-		logger.Warn("tray icon not added", "reason", eventlog.ReasonWithoutPath(addError))
-		return false
+		// Adding can time out and still have worked, and then every later try
+		// fails because the icon is there. Modifying succeeds only if it is.
+		if modifyError := notifyIcon(nimModify, &notifyData); modifyError != nil {
+			return fmt.Errorf("adding the icon: %w", addError)
+		}
 	}
 	notifyData.TimeoutOrVersion = notifyIconVersion4
 	if versionError := notifyIcon(nimSetVersion, &notifyData); versionError != nil {
-		logger.Warn("tray icon version not set", "reason", eventlog.ReasonWithoutPath(versionError))
+		platform.shell.logger.Warn("tray icon version not set", "reason", eventlog.ReasonWithoutPath(versionError))
 	}
-	return true
+	return nil
 }
 
 // RemoveTrayIcon deletes the icon without checking whether it was added.
