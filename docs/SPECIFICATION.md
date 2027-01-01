@@ -1,11 +1,13 @@
 # Thyme: specification
 
-Version 2, dated 1 January 2027. This is the contract of what Thyme is. Where
+Version 3, dated 1 January 2027. This is the contract of what Thyme is. Where
 the software does something else, the software has a bug.
 
 Section 14 lists every change to this contract. A later change is added there
 and to the section it alters, or as a new file beside this one in `docs/`. All
-of them are read together as one specification.
+of them are read together as one specification. Where two parts disagree, the one
+with the later change in section 14 wins, and the older one is a mistake to
+correct.
 
 ## Applying the datum
 
@@ -113,7 +115,10 @@ Everything here holds on both platforms unless it names one.
 - **MUST** re-aim from a fresh reading of the wall clock after every redraw, so
   drift never builds up.
 - **MUST** redraw at once and re-aim after the computer wakes from sleep, and
-  after the system clock or time zone is changed.
+  after the system clock or time zone is changed, including while Thyme is still
+  starting.
+- A wake that the system refuses to deliver is tried again one second later, so
+  one failure never stops the clock.
 - The clock keeps moving while the menu is open. On macOS it also keeps moving
   during a drag, and is not slowed by the system's power saving for background
   apps. It does not stop the computer sleeping.
@@ -184,8 +189,11 @@ point on macOS.
 - The widget is drawn at the resolution of the display it is on. It is redrawn
   when it moves to a display of another resolution, or when the display's
   scaling changes.
-- Scale and display scaling combined may be at most 8 pixels to a unit. A
-  display change that would pass that limit is refused and logged, and the last
+- Scale and display scaling combined may be at most 8 pixels to a unit. A scale
+  step that would pass that limit on the present display is greyed out in the
+  menu and cannot be chosen. At start, a saved step that would pass it is replaced
+  by the largest that does not, and that is logged.
+- A display change that would pass the limit is refused and logged, and the last
   good size is kept. On Windows any program of the same user can send such a
   change, so it is treated as untrusted input.
 
@@ -201,13 +209,20 @@ point on macOS.
 ### 5.1 Position
 
 - It opens where it was last left. The position is saved once, when a drag ends.
+  Only a drag changes the place the widget is left in.
+- Whenever the widget is placed, it goes to the place it was left in, moved only as
+  far as the rules below need. So when a display goes away the widget moves to
+  another, and when that display comes back the widget returns to where it was.
 - The position is the window's top left corner, which includes the transparent
   margin around the glow. On Windows it is in physical pixels of the virtual
   screen. On macOS it is in points from the top left of the main display. It may
   be negative.
 - **MUST** keep the whole panel inside the work area of a display, which leaves
   out the taskbar, the menu bar and the Dock. This is applied at start, after a
-  drag, after a change of scale or of seconds, and when displays change.
+  drag, after a change of scale or of seconds, and when displays or their scaling
+  change. It is not applied in the middle of a drag.
+- Every position the settings file accepts **MUST** be safe to start from, however
+  far it is from any display.
 - The display used is the one the widget overlaps most, or else the nearest.
 - The glow may hang off the screen.
 - If the panel is larger than the work area, its top left corner stays visible.
@@ -240,6 +255,8 @@ Called the menu bar icon on macOS.
   from the keyboard.
 - Its name and tooltip are Thyme.
 - **MUST** be removed when Thyme exits from its menu.
+- If the system does not show it when asked, Thyme tries again on every redraw
+  until it is shown or turned off.
 - It is drawn from the theme at the size the system asks for: 18 points on
   macOS, at double resolution.
 
@@ -263,7 +280,17 @@ On macOS, so does a Control click on the widget.
 | | separator | separator | |
 | 6 | Exit | Quit Thyme | saves the settings, removes the tray icon and ends Thyme |
 
-- Each item that is on or off shows a tick when it is on.
+- Each item that is on or off shows a tick when it is on. Show in tray is ticked
+  when the icon is wanted, even while the system has not yet shown it.
+- A fault that the person choosing from the menu needs to know about is a greyed
+  line at the top of the menu, above a separator, for as long as it lasts:
+
+| Line | Shown when |
+|---|---|
+| Settings file not understood: changes are not saved | the file was refused whole (section 9.2) |
+| Settings could not be saved: see thyme.log | the last save failed |
+| Start with Windows could not be changed: see thyme.log, or Open at Login in its place | the last attempt to change it failed |
+
 - A choice takes effect at once and is saved.
 - On Windows every item outside the Scale submenu has an access key.
 - The menus are the system's own. On Windows, **MUST NOT** use undocumented calls
@@ -276,7 +303,10 @@ and affects only the signed in user's account.
 
 - The tick **MUST** show what will really happen at the next sign in, so it is
   read from the system each time the menu opens.
-- If the state cannot be read, the item is unticked and greyed out.
+- If the state cannot be read, the item is unticked and greyed out. If it cannot be
+  read at the moment of choosing, nothing is changed.
+- The log says that it was turned on or off only when the system then reports so.
+  Otherwise the log says that the change is not yet in effect.
 - **MUST NOT** be possible to turn on when the program is somewhere that will not
   last, because the system would be left starting a file that is gone and that
   something else could replace. It can still be turned off.
@@ -286,7 +316,7 @@ and affects only the signed in user's account.
 | Will not last | the temporary folder | the temporary folder, or anywhere outside an app bundle |
 | Turned off by the system's own settings | Task Manager's Startup apps: the tick goes off | System Settings, Login Items: the tick goes off |
 | Turned on again in Thyme | also clears Task Manager's disable for Thyme, and no other app's | asks the system to register Thyme |
-| Waiting for the user's approval | does not arise | reads as off, and System Settings opens where it can be approved |
+| Waiting for the user's approval, or refused it before | does not arise | reads as off, and choosing it opens System Settings where it can be approved |
 
 On Windows the tick is on only when the entry names this copy of the program.
 
@@ -328,7 +358,8 @@ A `label` is one to three printable characters. A `timeZone` is an IANA name of
 - A field that is missing, duplicated, of the wrong type or out of range takes
   its default, and the other fields keep their values. A `null` is the wrong
   type. One bad world clock costs the whole `zones` field.
-- An unknown field is refused and ignored.
+- An unknown field is refused and ignored. One inside `position` or a world clock
+  costs the whole of `position` or `zones`.
 - The file is refused whole if it is over 4096 bytes, cannot be read, is not
   exactly one JSON object, or has no `version` or any other version. The
   defaults are used.
@@ -344,7 +375,10 @@ A `label` is one to three printable characters. A `timeZone` is an IANA name of
 - **MUST NOT** save over a file that was refused whole. It may be a broken hand
   edit or belong to a newer Thyme. The log says that the save was skipped.
 - A save **MUST** leave either the old file or the new one, never part of each.
-- A save that fails is logged. The widget carries on.
+- A save that fails is logged and shown in the menu (section 7). The widget
+  carries on.
+- A crash in the middle of a save may leave a file named `settings.json.*.tmp`
+  beside the settings. It is never read and is safe to delete.
 
 ## 10. The log
 
@@ -352,28 +386,34 @@ Thyme has no console, so the log is the only place a fault can show. It is
 `thyme.log`, in the same folder as the settings.
 
 - It holds one JSON object to a line.
-- It is capped at 1 MiB. One earlier file is kept, as `thyme.log.1`.
-- A start records Thyme's version, the processor type, the display's DPI, where
+- It is capped at 1 MiB. One earlier file is kept, as `thyme.log.1`. If the full
+  log cannot be moved aside, it is emptied instead, and if that fails too, new
+  records are dropped. The cap always holds.
+- A start records Thyme's version, the version of Go that built it, the processor
+  type, the display's DPI, whether the Windows desktop was found, where
   the settings came from, how many were refused, how many world clocks are shown
   and whether the tray icon was asked for and shown.
 - Every menu choice that changes something records whether it came from the
   widget's menu or the tray's.
-- Redraw, display scaling and wake faults, which can repeat on every tick, are
-  logged the first time and then each time their count doubles.
+- Redraw, display scaling, wake, tray icon and spoken time faults, which can repeat
+  on every tick, are logged the first time and then each time their count doubles.
 - **MUST NOT** log a setting's contents, a world clock's label or zone name, or a
   path, which would carry the user's name.
 - If the log cannot be opened, Thyme runs without one.
+- When Thyme cannot start, it logs why, and a system message says that it could not
+  start and names the log. A second Thyme exiting is not a fault and shows nothing.
 
 ## 11. Security and privacy
 
 - **MUST NOT** use the network, listen on a socket, or send telemetry of any
-  kind. An import of networking code anywhere in Thyme's own code fails the
-  checks.
+  kind. Networking code anywhere in Thyme's own code, Go or Objective-C, fails
+  the checks.
 - Runs as the signed in user and never asks for more.
 - The only input from outside is the settings file, the system's own messages
   and the start at sign in state.
-- Nothing is stored but the settings, the log and, on macOS, an empty lock file
-  named `thyme.lock` in the same folder.
+- Nothing is stored but the settings, the log, the leftover of an interrupted save
+  (section 9.2) and, on macOS, an empty lock file named `thyme.lock` in the same
+  folder.
 
 Accepted: another program run by the same user can close the widget, open its
 menu, or stop it starting. That program could already do anything Thyme can.
@@ -422,7 +462,8 @@ from section 4.1.
 - The window's accessible text is the name and the spoken time and date, such as
   `Thyme: 21:04, Tuesday 13 October 2026`. It is updated each minute (WD9).
 - Every action is in the menu, which the keyboard can reach through the tray
-  icon on Windows. With the tray icon hidden, the menu needs a mouse.
+  icon on Windows and the menu bar icon on macOS. With that icon hidden, the menu
+  needs a mouse.
 - No state is shown by colour alone. Ticks show what is on.
 
 Known limits:
@@ -439,7 +480,8 @@ Part of this contract on macOS, but not yet seen working by anyone. Checking the
 was set aside on 7 November 2026:
 
 - staying put through Show Desktop, Spaces, Mission Control and Stage Manager
-- moving back on screen when a display is removed
+- moving back on screen when a display is removed, and returning with the display
+- opening the menu from the keyboard, through the menu bar icon
 - VoiceOver reading the spoken time
 - the time being right at once after sleep or a clock change
 
@@ -458,6 +500,17 @@ A fault in one of these is a bug like any other.
 | 7 November 2026 | Both platforms follow the same decisions (WD13). On Windows, a frame that cannot be shown for want of a bitmap is now logged like any other redraw fault | 10 | `29d8f85` |
 | 20 November 2026 | `Thyme.app` has an icon | 12.1 | `29d8f85` |
 | 1 January 2027 | Version 2: this document, written from the software, and datum version 3.1 | all | this file |
+| 1 January 2027 | Version 3: a later change wins over an older part | the introduction | this file |
+| 1 January 2027 | A wake that fails is tried again, and a clock change is safe while starting | 3.2 | tests of the shared core |
+| 1 January 2027 | A scale step too large for the display cannot be chosen or started with | 4.4 | tests of the shared core and the menu |
+| 1 January 2027 | The widget returns with its display, is kept on screen after a scaling change, and starts from any accepted position | 5.1 | tests of the shared core and of placement |
+| 1 January 2027 | The tray icon is tried again until it shows | 6, 7 | tests of the shared core |
+| 1 January 2027 | The menu and a system message report faults that were only logged | 7, 9.2, 10 | tests of the shared core and the menu |
+| 1 January 2027 | Start at sign in is not changed blind, is logged as it is, and can be approved after a refusal | 8 | tests of the shared core and the login item |
+| 1 January 2027 | What an unknown field inside another costs, and what an interrupted save leaves, are written down | 9.1, 9.2, 11 | the software already did this |
+| 1 January 2027 | The log's cap always holds, and repeated tray icon and spoken time faults are logged on doubling | 10 | tests of the log and the shared core |
+| 1 January 2027 | The offline check covers Objective-C | 11 | tests of the check |
+| 1 January 2027 | The menu bar icon is the keyboard's way to the menu on macOS, not yet seen working | 13 | none yet |
 
 These changes have no effect on the contract. They are listed once, so that
 nothing since version 1 is missing:
