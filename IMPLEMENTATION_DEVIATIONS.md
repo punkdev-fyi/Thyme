@@ -1,8 +1,22 @@
 # Implementation deviations
 
-Every departure from the project specification or from ENGINEERING_DATUM.md
-version 2: the rule, what is done instead, why, the author's decision, and the
-covering test.
+Every departure from the project specification or from ENGINEERING_DATUM.md: the
+rule, what is done instead, why, the author's decision, and the covering test.
+
+The project moved from datum version 2 to version 3.1 on 1 January 2027. Entries
+dated before then cite version 2, and cite version 1 of the specification by its
+own numbering, which docs/SPECIFICATION.md maps to the present one.
+
+## No git hooks yet
+
+- Rule: datum 3.1, 0.1, requires `pre-commit`, `commit-msg` and `pre-push` hooks
+  in `.githooks`, tested, with the same checks in continuous integration.
+- Instead: there are none. Continuous integration runs every other check, and
+  nothing checks commit messages.
+- Why: version 2 of the datum did not ask for hooks, and they are work of their
+  own.
+- Author's decision: not yet made.
+- Covering test: none.
 
 ## Tests on windows/arm64 run without the race detector
 

@@ -17,6 +17,9 @@ tag, and which author gates were cleared at which commit.
   `render.RenderAppIcon` draws it and `tools/macbundle` makes the icns file with
   `iconutil`, so Thyme still ships no icon file. New golden images:
   `appicon_16`, `appicon_32`, `appicon_128` and `appicon_256`.
+- **The specification**, `docs/SPECIFICATION.md`, written from the software and
+  its records because the original was never in the repository. It applies
+  engineering datum version 3.1, and its section 14 lists every change so far.
 - **Tests of the shell's decisions** against a fake platform, on every host.
 - **A macOS CI runner**, and darwin added to vet, staticcheck and govulncheck.
 

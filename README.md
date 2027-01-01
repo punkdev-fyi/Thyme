@@ -173,8 +173,8 @@ its default, and the rejection is logged by field name and reason, never the
 file's contents. A file over 4096 bytes, one that is not a single JSON object,
 or one without `"version": 1` is ignored whole: the defaults are used and Thyme
 does not save over it, so nothing it could not understand is destroyed. An
-unknown time zone name is not a settings error: it is reported, naming the
-label, when the zone is loaded.
+unknown time zone name is not a settings error: that world clock is left out,
+and the log gives its position in the list and the reason.
 
 ## Known limitations
 
@@ -212,12 +212,18 @@ label, when the zone is loaded.
 | `tools/sizecheck` | the release build size budget |
 | `tools/macbundle` | wraps the macOS binary in a signed app bundle, with the icon `internal/render` draws |
 
+## Specification
+
+[docs/SPECIFICATION.md](docs/SPECIFICATION.md) is the contract of what Thyme is.
+If Thyme does something else, that is a bug. Every change to what Thyme does is
+added there, or in a new file beside it, in the same commit or an earlier one.
+
 ## Where it came from
 
-Written from the project specification of 13 October 2026, which applies
-ENGINEERING_DATUM.md version 2. The specification describes behaviour observed
-in DeskTick. Thyme is a clean room reimplementation: the specification is the
-only input, no DeskTick source was read, and nothing of DeskTick's code, name,
+Written from a project specification of 13 October 2026 that was never added to
+the repository; docs/SPECIFICATION.md says how the present one was made. The
+original described behaviour observed in DeskTick. Thyme is a clean room
+reimplementation: that specification was the only input, no DeskTick source was read, and nothing of DeskTick's code, name,
 icons or images is used. Thyme is not affiliated with DeskTick.
 
 ## Licence

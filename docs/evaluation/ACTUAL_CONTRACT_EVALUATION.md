@@ -1259,3 +1259,33 @@ specification's WD10 named Windows only, so this extends it by decision.
 | WD11 | Extends WD10: macOS 13 or later on arm64 is also supported. For the author's own Macs: built from source, ad hoc signed, not notarised. | 7 November 2026 |
 | WD12 | The macOS shell uses cgo and Objective-C, an exception to shipped builds being `CGO_ENABLED=0`, for macOS only. Recorded in IMPLEMENTATION_DEVIATIONS.md. | 7 November 2026 |
 | WD13 | The portable part of the shell is extracted into a core shared by both platforms, rather than copied. The WE5, WE6 and WE7 author gates are run again on Windows before this reaches main. | 7 November 2026 |
+
+## The specification written from the software, 1 January 2027
+
+Version 1 of the specification was never in the repository. Searched for on
+1 January 2027: the whole history for an added or deleted specification, and
+this Mac, through Spotlight, for files naming DeskTick or Thyme. None was found.
+`docs/SPECIFICATION.md` was therefore written from the code and tests at commit
+`7e29284` and from this record. It applies engineering datum version 3.1, dated
+1 January 2027, read in full the same day.
+
+### Findings
+
+- README.md said an unknown time zone is reported by its label. The log gives the
+  position in the list and the reason, because a label is file contents and datum
+  0.15 keeps those out of the log. README.md is corrected; the code is right.
+- CHANGELOG.md and WD13 say the WE5, WE6 and WE7 gates are run again on Windows
+  before the shared core reaches main. It reached main in `4f5c7f8` on 20 November
+  2026 with no record of that, so those gates are still owed.
+- The keyboard route to the menu has been checked on Windows only. Whether the
+  macOS menu bar icon opens the menu from the keyboard is not recorded anywhere.
+- The repository has no `.githooks`, which datum 3.1 requires. Recorded in
+  IMPLEMENTATION_DEVIATIONS.md.
+
+### Decisions still needing the author
+
+- Whether datum module A (memory unsafe languages) should apply to the
+  Objective-C half of the macOS shell. The specification says not, because that
+  layer parses no outside input. That is a recommendation until confirmed.
+- A memory budget for macOS. None has been set.
+- The macOS gate in TESTING.md, which is not cleared.
