@@ -9,6 +9,11 @@ takes the keyboard from what you are doing, and never uses the network.
 Version 1.0.0. Runs on Windows 10 version 1703 or later and Windows 11, on amd64 and
 arm64, and on macOS 13 or later on Apple silicon.
 
+![The clock on a plain background: 10:08:42 in large pink figures with Friday 14 May 2027 beneath, and beside them the times in New York, Paris, Tokyo and Sydney, on a dark panel with a soft pink glow](docs/images/thyme.png)
+
+*Drawn by Thyme itself, at 200 percent, with an invented time and world clocks. The
+background is not part of it.*
+
 ## Installing
 
 Thyme is built from source, so you need [Go](https://go.dev) and a clone of this

@@ -53,6 +53,8 @@ tag, and which author gates were cleared at which commit.
   changed, and a system message says when Thyme cannot start.
 - The glow is left out while the system asks for more contrast or less transparency,
   as the theme requires, and returns when it no longer does.
+- The README shows the clock, in `docs/images/thyme.png`, drawn by Thyme's own renderer
+  with invented values.
 - The README is shorter. Building is now in `docs/BUILDING.md`, and the settings file and
   the log in `docs/SETTINGS.md`.
 - The offline check also covers Objective-C, C and cgo preambles.
