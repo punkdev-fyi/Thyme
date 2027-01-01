@@ -41,7 +41,17 @@ func checkRepository(repositoryRoot string) int {
 		return 2
 	}
 	for _, violation := range networkViolations {
-		fmt.Printf("%s: network import '%s'; Thyme is offline by specification Part 6\n", violation.FilePath, violation.ImportPath)
+		fmt.Printf("%s: network import '%s'; Thyme is offline by specification section 11\n", violation.FilePath, violation.ImportPath)
+		failureCount++
+	}
+
+	networkReferences, referenceError := repocheck.FindNetworkReferences(repositoryRoot)
+	if referenceError != nil {
+		fmt.Fprintf(os.Stderr, "native network check could not run: %v\n", referenceError)
+		return 2
+	}
+	for _, reference := range networkReferences {
+		fmt.Printf("%s:%d: network use '%s'; Thyme is offline by specification section 11\n", reference.FilePath, reference.LineNumber, reference.Text)
 		failureCount++
 	}
 
