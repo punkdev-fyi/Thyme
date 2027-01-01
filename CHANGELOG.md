@@ -20,20 +20,43 @@ tag, and which author gates were cleared at which commit.
 - **The specification**, `docs/SPECIFICATION.md`, written from the software and
   its records because the original was never in the repository. It applies
   engineering datum version 3.1, and its section 14 lists every change so far.
+  Version 3 adds how faults are met and shown.
 - **Git hooks** in `.githooks`, which run `build.sh` on what is committed or pushed
   and check commit messages. CI runs the same scripts.
 - **Tests of the shell's decisions** against a fake platform, on every host.
 - **A macOS CI runner**, and darwin added to vet, staticcheck and govulncheck.
 
+### Fixed
+
+- On macOS, a position far from any display ended Thyme at every start. Every
+  accepted position is now safe.
+- A wake the system refused stopped the clock until something else restarted it.
+- On Windows, a clock change while Thyme was starting could end it.
+- A scale step too large for the display blanked the widget, and was saved. Such a
+  step is now greyed out, and a saved one is reduced at start.
+- The widget comes back to where it was left when its display returns, and on
+  Windows a display scaling change no longer leaves it partly off screen.
+- A tray icon the system did not show is asked for again on every redraw.
+- Start at sign in could be turned on by turning it off while its state could not be
+  read, and the log said it was on while macOS still awaited approval. On macOS the
+  approval page now also opens after an earlier refusal.
+- A save that failed twice over could log a path, the log could pass its 1 MiB cap,
+  and a repeated spoken time fault was logged every second.
+
 ### Changed
 
+- The menu says when settings are not being saved or start at sign in could not be
+  changed, and a system message says when Thyme cannot start.
+- The offline check also covers Objective-C, C and cgo preambles.
+- `SECURITY.md` added, and six entries of `IMPLEMENTATION_DEVIATIONS.md` closed.
 - **Go 1.27.5**, from 1.27.2, for the `encoding/json` fix to GO-2026-7038
   (excessive memory use while decoding), which govulncheck reported.
 - **Shared code:** the portable half of the Windows shell moved into
   `internal/desktop/core.go` behind a `platform` interface (WD13). Behaviour is
   meant to be unchanged, except that a failure to create the bitmap is now
   logged as a throttled warning with other frame failures. The WE5, WE6 and WE7
-  author gates must be run again on Windows before this reaches main.
+  author gates were to be run again on Windows before this reached main. It reached
+  main on 20 November 2026 without a record of that, so they are still owed.
 - **Engineering datum version 3.1**, from version 2.
 - `"C"` is a forbidden import outside the shell.
 

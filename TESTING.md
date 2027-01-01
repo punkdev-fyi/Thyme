@@ -15,10 +15,10 @@ All commands run from the repository root.
 | Formatting | `gofmt -l .` (must print nothing) | CI: every runner |
 | Vet, every operating system | `GOOS=windows go vet ./...`, `GOOS=linux go vet ./...` and `GOOS=darwin CGO_ENABLED=0 go vet ./...` | CI: every runner |
 | Vet, the macOS shell | `go vet ./...` on a Mac | CI: macos-15 |
-| Static analysis | `go install honnef.co/go/tools/cmd/staticcheck@v0.8.2`, then `GOOS=windows "$(go env GOPATH)/bin/staticcheck" -checks all ./...` and the same with `GOOS=linux` | CI: every runner |
+| Static analysis | `go install honnef.co/go/tools/cmd/staticcheck@v0.8.2`, then `GOOS=windows "$(go env GOPATH)/bin/staticcheck" -checks all ./...` and the same with `GOOS=linux` and with `GOOS=darwin CGO_ENABLED=0` | CI: every runner |
 | Import boundary and prose scan | `go run ./tools/repocheck` | CI: every runner |
 | Settings parser fuzzing | `go test -run='^$' -fuzz='^FuzzParse$' -fuzztime=30s ./internal/settings` | CI: every runner, 30 s per run |
-| Known vulnerabilities | `go install golang.org/x/vuln/cmd/govulncheck@v1.9.0`, then `GOOS=windows "$(go env GOPATH)/bin/govulncheck" ./...` and the same with `GOOS=linux` | CI: every runner |
+| Known vulnerabilities | `go install golang.org/x/vuln/cmd/govulncheck@v1.9.0`, then `GOOS=windows "$(go env GOPATH)/bin/govulncheck" ./...` and the same with `GOOS=linux` and with `GOOS=darwin CGO_ENABLED=0` | CI: every runner |
 | Release builds and size budget | the release build commands in README.md, then `go run ./tools/sizecheck` on both exes (6 MiB each) | CI: every runner |
 | macOS build and bundle | the macOS commands in README.md, then `codesign --verify --strict` on the bundle and `go run ./tools/sizecheck` on the binary | CI: macos-15 |
 | Cross builds | `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui" ./...`, and the same with `GOARCH=arm64` | CI: every runner |
@@ -29,7 +29,7 @@ The race detector needs cgo on Linux and Windows, so the race runs set
 
 ## The tree wide checks
 
-`internal/repocheck` holds both checks; `tools/repocheck` runs them over the
+`internal/repocheck` holds the checks; `tools/repocheck` runs them over the
 tree and exits non zero on any hit.
 
 - Import boundary: no package outside `internal/desktop` and `cmd/thyme` may
@@ -37,9 +37,12 @@ tree and exits non zero on any hit.
   file is parsed, test files and files behind build constraints included.
 - Network imports: no package at all, the shell and entry point included, may
   import `net` or anything under it, `crypto/tls`, or anything under
-  `golang.org/x/net` (specification Part 6). This covers Thyme's own code;
+  `golang.org/x/net` (specification section 11). This covers Thyme's own code;
   `net` is still linked through golang.org/x/sys/windows, which never uses
   it to open a socket (security pass record).
+- Native network use: no C or Objective-C file, and no cgo preamble, may name a
+  socket call, a URL loading class, or a network header or framework. It matches
+  text, comments included.
 - Prose scan: em dash, en dash, and runs of two or more hyphens, in every text
   file and in the comments and string literals of Go files. Exempt: Markdown
   table separator rows, command line flag tokens, and the explicit
@@ -56,20 +59,22 @@ record is in docs/evaluation/ACTUAL_CONTRACT_EVALUATION.md.
 
 | Package | What its tests pin down |
 |---|---|
-| `internal/repocheck` | both tree wide checks against planted violations |
+| `internal/repocheck` | every tree wide check against planted violations |
 | `internal/clockmodel` | the mock-up instant, daylight saving transitions in every mock-up zone, the date line, next wake at .000, .999 and .980 seconds in both modes, and zone load failures by reason |
 | `internal/settings` | every field round trips; the size bound refuses one byte over before parsing and accepts exactly the bound; every rejection reason, each costing only its field; whole file refusals and overwrite protection; rejections never carry file contents; atomic save, temporary file removed on failure; the fuzz target `FuzzParse` |
 | `internal/theme` | WCAG 2.x AA contrast of every text colour against the panel, computed from the constants; the normal text ratio at every scale; an opaque palette; the glow reach equals what the box passes spread |
 | `internal/render` | golden images (the mock-up at 100 and 200 percent; zero, one and four zones with seconds on and off); every pixel inside the panel opaque; every pixel beyond the glow transparent; the glow fringe clickable; BGRA conversion; layout widths; static layer caching; the steady state allocation bound |
 | `third_party/jetbrainsmono` | the vendored files and the embedded font match SHA256SUMS |
 | `internal/placement` | each edge, a corner, larger than the work area (top left wins), the visible panel clamped rather than the transparent margin, the largest overlap or else the nearest monitor, a vanished monitor, pixel scale for every step at 96, 120, 144 and 192 DPI |
-| `internal/eventlog` | the cap, one previous file kept, appending to and rotating an earlier run's log, an oversized record kept whole, paths stripped from logged errors |
+| `internal/eventlog` | the cap, held even when the full file cannot be moved aside, one previous file kept, appending to and rotating an earlier run's log, an oversized record kept whole, paths stripped from logged errors, joined ones included |
 | `internal/desktop` | Win32 struct sizes against the SDK (Windows runners only); the menu model's items, order, ticks and greyed states; Start with Windows against a fake registry: the quoted Run value, Task Manager's disable, enabling clearing it, idempotence, partial failures and the required origin; the window and tray behaviour is the WE5 and WE6 author gates |
 | `internal/clockmodel`, spoken time | the window's text for screen readers, in the local zone |
 | `internal/render`, scale steps | golden images of the mock-up at 75, 100, 125, 150 and 200 percent |
 | `internal/desktop`, temporary exe guard | a path inside the temporary folder whatever its case, slashes or trailing separator; not a sibling sharing its first letters, not a path climbing out with "..", never an empty folder; Start with Windows greyed from a temporary exe when off, still available when on |
 | `internal/desktop`, scale | every step enabled with the current one ticked; each Scale command maps to its step and no other command does |
 | `internal/desktop`, shared core | against a fake platform: start up, each menu command and the surface it logs, never saving over a file not understood, start at login from a temporary exe and when unreadable, clamping, the position saved after a drag, a refused DPI whose suggested position is never read, no tray icon left behind |
+| `internal/desktop`, faults | against the same fake: a refused wake tried again, a clock change while starting, every extreme position, returning with a display, a scaling change in and out of a drag, a click that is not a drag, a scale step too large for the display, tray icon retries, repeated faults logged on doubling, start at login unread or awaiting approval, and each notice coming and going |
+| `internal/desktop`, login item | the approval page opened whenever approval is needed, a refusal included, and any other failure returned |
 | `internal/desktop`, menu labels | each platform's words in the same order |
 | `internal/render`, app icon | golden images at 16, 32, 128 and 256 pixels; a clear margin on the macOS icon grid, the panel colour inside the outline, the hands meeting at the centre; size bounds |
 | `tools/macbundle` | a well formed plist naming the icon, every icon set size iconutil expects, the icns file in the bundle (macOS only), the bundle's layout, replacing an old bundle, refusing a destination that is not a `.app`, leaving the old bundle when the binary is missing |
@@ -91,8 +96,9 @@ marks it cleared, in HARDWARE_COMPATIBILITY.md.
 Set aside by the author on 7 November 2026, and not known to work:
 
 - The widget stays through Show Desktop, Spaces, Mission Control and Stage
-  Manager, and stays on screen when a display is removed.
+  Manager, stays on screen when a display is removed, and returns with it.
 - VoiceOver reads the spoken time.
+- The menu opens from the keyboard, through the menu bar icon.
 - After sleep and after a clock change the time is right at once.
 
 ## Golden images

@@ -28,6 +28,7 @@ on, not for distribution.
 | 14 October 2026 | author, reported in the conversation | the author's Windows amd64 machine, not otherwise named | release build, amd64 | ran "all day" in the author's words, then `(Get-Process thyme).WorkingSet64 / 1MB` and its total processor time | 22.65234375 MB working set; 118,453 ms of processor time over the day; the hours running, the build's commit and whether seconds were on were not stated |
 | 7 November 2026 | agent | Apple M6 MacBook Pro, macOS 27.2 (Darwin 27.2.0), 2x display | macos-port working tree, arm64, release flags, ad hoc bundle | smoke run: start, second instance exits, on screen at the saved position at 192 DPI, tray added, idle CPU | as expected, 0.1 percent CPU; physical footprint 33.3 MB three seconds after start, 30.6 MB after 106 s; window placement read from the window server across a 2x and a 1x display; the screen was not observed and no click was made |
 | 7 November 2026 | author, reported in the conversation | the same Mac | macos-port working tree, arm64, release flags, ad hoc bundle in `/Applications` | looks right at 75 percent, drag between a 2x and a 1x display, both menus, Always on Top, Quit and relaunch, clicks on and past the glow, Open at Login accepted by macOS, and Thyme started by itself after a restart | as expected; the macOS gate is not cleared; Show Desktop, Spaces, display removal, VoiceOver, sleep and clock changes set aside as out of scope |
+| 1 January 2027 | agent | Apple M6 MacBook Pro, macOS 27.3 (Darwin 27.3.0), a 2x and a 1x display | working tree for specification version 3, arm64, not bundled | started at both ends of the 32 bit range, at a saved position on the second display, and with its lock file blocked | on a display each time, exactly at the saved position, and the message that it could not start was shown; placement read from the window server; display removal, the menu and approval were not tried |
 
 ## Measurements owed
 
@@ -35,6 +36,7 @@ on, not for distribution.
 |---|---|---|
 | Working set after ten minutes idle, windows/arm64, release build | 30 MB (WU7, decided by the author in WE8) | reported by the author, 22.4 MB; within budget |
 | Working set after ten minutes idle, windows/amd64, release build | 30 MB | reported by the author, 22.7 MB after running all day; within budget |
+| The WE5, WE6 and WE7 gates again on Windows, for the shared core and for specification version 3 | as in TESTING.md | owed |
 | Physical footprint after ten minutes idle, darwin/arm64, release build | not set; the Windows figure measures something different, so the author sets this from the reading | owed |
 
 ## Reference points

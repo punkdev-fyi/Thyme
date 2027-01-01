@@ -1296,3 +1296,32 @@ this Mac, through Spotlight, for files naming DeskTick or Thyme. None was found.
   layer parses no outside input. That is a recommendation until confirmed.
 - A memory budget for macOS. None has been set.
 - The macOS gate in TESTING.md, which is not cleared.
+
+## Specification checked against the code, 1 January 2027
+
+The specification and the code were compared in both directions. What was wrong in
+the contract went into specification version 3 first. Each software fault then had
+a test that was seen failing before its fix.
+
+### Seen failing for real
+
+- On macOS, `position` at either end of the 32 bit range ended the program inside
+  `NSWindow`, which refuses a frame outside that range. Nothing was logged.
+- Every new test of the shared core, menu, log, placement and offline check failed
+  against stubs or the old code. The clock change while starting was a nil pointer.
+
+### Not tried for real
+
+- Anything on Windows: the vet, static analysis, builds and tests cover it, but the
+  message box, the tray icon retry and placement after a scaling change were not
+  seen.
+- On macOS: a display going and coming back, and the approval page after a refusal.
+  `SMAppService.h` says registering then fails; which status it reports was not seen.
+- The running Thyme was seen 3 points below its saved position after a display had
+  come and gone. A fresh start landed exactly. The cause was not found. Placement now
+  always works from the saved position, which should correct it.
+
+### Decisions still needing the author
+
+- The wording of the accepted risks in `SECURITY.md`, which datum 3.1 asks for in the
+  author's own words. What is there is drawn from the security pass.

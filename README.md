@@ -14,7 +14,9 @@ amd64 and arm64, and on macOS 13 or later on Apple silicon.
 Right click the widget, or click the tray icon, for the menu: Seconds, Scale,
 Always on top, Start with Windows, Show in tray, Exit. From the keyboard,
 Win+B reaches the tray; arrow to the Thyme icon and press Enter. Drag the
-widget anywhere; it remembers where you leave it.
+widget anywhere; it remembers where you leave it, and comes back there when its
+display does. If settings are not being saved, or start at sign in could not be
+changed, a greyed line at the top of the menu says so.
 
 Start with Windows adds Thyme to your sign in programs for your account only.
 Its tick shows what will really happen: if you disable Thyme in Task
@@ -138,7 +140,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags "-H windowsg
 go run ./tools/sizecheck thyme_amd64.exe thyme_arm64.exe
 ```
 
-There is no installer and the exe is not signed (specification WE8). Put it
+There is no installer and the exe is not signed (specification section 12). Put it
 anywhere you can write to and run it; Start with Windows remembers where.
 
 ## Settings
@@ -182,7 +184,8 @@ or any path beyond the folder name.
 | `showSeconds` | show seconds; off wakes once a minute instead of once a second | `true` or `false` |
 | `zones` | world clocks, zero to four | each a `label` of one to three printable characters and a `timeZone` IANA name such as `Europe/London` |
 
-Every field is required and no other field is allowed. A field that is
+Only `version` is required, though Thyme writes every field and logs one that is
+missing. No other field is allowed. A field that is
 missing, unknown, duplicated, of the wrong type or out of range is replaced by
 its default, and the rejection is logged by field name and reason, never the
 file's contents. A file over 4096 bytes, one that is not a single JSON object,
@@ -223,7 +226,7 @@ and the log gives its position in the list and the reason.
 | `internal/product` | the product name, once |
 | `third_party/jetbrainsmono` | the vendored font, its licence and digests, and the package that embeds it |
 | `internal/eventlog` | the capped log file, and path free error reasons |
-| `internal/repocheck`, `tools/repocheck` | the import boundary check, the network import check and the prose scan |
+| `internal/repocheck`, `tools/repocheck` | the import boundary check, the network checks and the prose scan |
 | `tools/sizecheck` | the release build size budget |
 | `tools/macbundle` | wraps the macOS binary in a signed app bundle, with the icon `internal/render` draws |
 
@@ -235,6 +238,8 @@ added there, or in a new file beside it, in the same commit or an earlier one.
 
 Thyme applies [ENGINEERING_DATUM.md](https://github.com/punkdev-fyi/datum/blob/main/ENGINEERING_DATUM.md)
 version 3.1.
+
+[SECURITY.md](SECURITY.md) says what Thyme trusts and which risks are accepted.
 
 ## Where it came from
 
