@@ -79,7 +79,7 @@ To build exactly a released version, check out its tag first, for example
 
 ## Building
 
-From the repository root, with Go 1.27.2 (go.mod pins it, and a newer local
+From the repository root, with Go 1.27.5 (go.mod pins it, and a newer local
 toolchain downloads it automatically):
 
 ```bash

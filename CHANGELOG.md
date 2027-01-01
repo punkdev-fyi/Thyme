@@ -22,6 +22,8 @@ tag, and which author gates were cleared at which commit.
 
 ### Changed
 
+- **Go 1.27.5**, from 1.27.2, for the `encoding/json` fix to GO-2026-7038
+  (excessive memory use while decoding), which govulncheck reported.
 - **Shared code:** the portable half of the Windows shell moved into
   `internal/desktop/core.go` behind a `platform` interface (WD13). Behaviour is
   meant to be unchanged, except that a failure to create the bitmap is now

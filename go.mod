@@ -1,6 +1,6 @@
 module github.com/TheScottBot/Thyme
 
-go 1.27.2
+go 1.27.5
 
 require (
 	golang.org/x/image v0.47.0

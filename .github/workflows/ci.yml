@@ -43,7 +43,7 @@ jobs:
 
       # A newer toolchain must never quietly build a reproduction report.
       - name: Toolchain is the pinned one
-        run: test "$(go env GOVERSION)" = "go1.27.2"
+        run: test "$(go env GOVERSION)" = "go1.27.5"
 
       - name: gofmt
         run: |
