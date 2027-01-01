@@ -104,7 +104,22 @@ than in front of it (use `amd64` for an x64 machine):
 $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = "arm64"; go build -trimpath -ldflags "-H windowsgui" -o thyme.exe ./cmd/thyme
 ```
 
-TESTING.md lists every suite and check, and where each runs.
+TESTING.md lists every suite and check, and where each runs. This runs all but
+the slowest of them, and needs a POSIX shell, which Git for Windows includes:
+
+```bash
+./build.sh
+```
+
+Turn the git hooks on once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+They run `build.sh` before each commit and push. They also want commit messages
+written as `type(scope): summary` with a short body, refuse attribution lines,
+and push only `main` and tags.
 
 ### Release builds
 
@@ -217,6 +232,9 @@ and the log gives its position in the list and the reason.
 [docs/SPECIFICATION.md](docs/SPECIFICATION.md) is the contract of what Thyme is.
 If Thyme does something else, that is a bug. Every change to what Thyme does is
 added there, or in a new file beside it, in the same commit or an earlier one.
+
+Thyme applies [ENGINEERING_DATUM.md](https://github.com/punkdev-fyi/datum/blob/main/ENGINEERING_DATUM.md)
+version 3.1.
 
 ## Where it came from
 

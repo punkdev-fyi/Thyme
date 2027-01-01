@@ -6,6 +6,9 @@ All commands run from the repository root.
 
 | Suite or check | Command | Runs on |
 |---|---|---|
+| Everything in this table except the race detector, fuzzing, known vulnerabilities and the macOS bundle | `./build.sh`, or `./build.sh race` with the race detector | the git hooks; CI: every runner |
+| The git hooks | `sh .githooks/tests/test-hooks.sh` | the `pre-push` hook; CI: ubuntu-24.04, macos-15 |
+| Commit messages since 1 January 2027 | `sh .githooks/check-history.sh HEAD` | the `pre-push` hook, on new commits; CI: ubuntu-24.04, macos-15 |
 | Unit tests, all pure packages | `go test -race -count=1 ./...` | CI: ubuntu-24.04, windows-2025; locally on amd64 |
 | Unit tests without the race detector | `go test -count=1 ./...` | CI: windows-11-arm; locally on arm64 Windows |
 | Unit tests on macOS | `go test -race -count=1 ./...` | CI: macos-15; locally on Apple silicon |

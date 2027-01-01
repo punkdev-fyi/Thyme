@@ -1,22 +1,12 @@
 # Implementation deviations
 
-Every departure from the project specification or from ENGINEERING_DATUM.md: the
+Every departure from the project specification or from ENGINEERING_DATUM.md
+version 3.1: the
 rule, what is done instead, why, the author's decision, and the covering test.
 
 The project moved from datum version 2 to version 3.1 on 1 January 2027. Entries
 dated before then cite version 2, and cite version 1 of the specification by its
 own numbering, which docs/SPECIFICATION.md maps to the present one.
-
-## No git hooks yet
-
-- Rule: datum 3.1, 0.1, requires `pre-commit`, `commit-msg` and `pre-push` hooks
-  in `.githooks`, tested, with the same checks in continuous integration.
-- Instead: there are none. Continuous integration runs every other check, and
-  nothing checks commit messages.
-- Why: version 2 of the datum did not ask for hooks, and they are work of their
-  own.
-- Author's decision: not yet made.
-- Covering test: none.
 
 ## Tests on windows/arm64 run without the race detector
 
@@ -139,3 +129,14 @@ own numbering, which docs/SPECIFICATION.md maps to the present one.
 - Covering test: `go vet` with `GOOS=darwin CGO_ENABLED=0` in CI; `"C"` is a
   forbidden import outside the shell, proven by
   `TestFindForbiddenImports_FlagsEveryForbiddenImportInPurePackages`.
+
+## Commit messages before 1 January 2027 are not checked
+
+- Rule: datum 3.1, 0.1, gives every commit message a type, a scope and a body.
+- Instead: `.githooks/check-history.sh` starts after commit `01823cb`, the last
+  one made before the rule was followed. Every later message is checked.
+- Why: those commits are published, and rewriting published history is worse
+  than an untidy message.
+- Author's decision: follows datum 0.1, which forbids rewriting published history
+  without being asked; recorded for review.
+- Covering test: the commit message step in `.github/workflows/ci.yml`.

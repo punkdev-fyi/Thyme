@@ -20,6 +20,8 @@ tag, and which author gates were cleared at which commit.
 - **The specification**, `docs/SPECIFICATION.md`, written from the software and
   its records because the original was never in the repository. It applies
   engineering datum version 3.1, and its section 14 lists every change so far.
+- **Git hooks** in `.githooks`, which run `build.sh` on what is committed or pushed
+  and check commit messages. CI runs the same scripts.
 - **Tests of the shell's decisions** against a fake platform, on every host.
 - **A macOS CI runner**, and darwin added to vet, staticcheck and govulncheck.
 
@@ -32,6 +34,7 @@ tag, and which author gates were cleared at which commit.
   meant to be unchanged, except that a failure to create the bitmap is now
   logged as a throttled warning with other frame failures. The WE5, WE6 and WE7
   author gates must be run again on Windows before this reaches main.
+- **Engineering datum version 3.1**, from version 2.
 - `"C"` is a forbidden import outside the shell.
 
 ## [1.0.0], not yet tagged

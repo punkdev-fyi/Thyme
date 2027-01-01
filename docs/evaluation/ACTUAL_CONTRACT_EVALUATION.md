@@ -5,6 +5,9 @@ The Plan stage record for Thyme, per ENGINEERING_DATUM.md version 2 (20 Septembe
 or run for real. Phase records are history: later corrections are added as dated
 notes, never by rewriting.
 
+(1 January 2027: Thyme now applies version 3.1. Records dated before then were
+made under version 2.)
+
 ## WE1 Plan, 13 October 2026
 
 Machine used for every experiment: Windows 11 Home 10.0.26200, arm64, Git for
@@ -1279,8 +1282,12 @@ this Mac, through Spotlight, for files naming DeskTick or Thyme. None was found.
   2026 with no record of that, so those gates are still owed.
 - The keyboard route to the menu has been checked on Windows only. Whether the
   macOS menu bar icon opens the menu from the keyboard is not recorded anywhere.
-- The repository has no `.githooks`, which datum 3.1 requires. Recorded in
-  IMPLEMENTATION_DEVIATIONS.md.
+- The repository has no `.githooks`, which datum 3.1 requires. (1 January 2027,
+  later the same day: added, from `punkdev-fyi/template` at commit `2c033d0`.)
+
+### Decisions taken by the author
+
+- The project applies engineering datum version 3.1. 1 January 2027.
 
 ### Decisions still needing the author
 
